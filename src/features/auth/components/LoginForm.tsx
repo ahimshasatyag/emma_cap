@@ -112,7 +112,7 @@ export function LoginForm({ onSubmit, isSubmitting, serverError }: LoginFormProp
       {!hasRemoteApi() && (
         <div className="pt-3 border-t border-border space-y-2">
           <p className="text-xs font-medium text-on-surface-variant">
-            Akses cepat pengujian lokal:
+            Akses pengujian lokal:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Button
