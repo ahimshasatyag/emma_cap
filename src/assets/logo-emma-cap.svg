@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" role="img" aria-label="Logo emma_cap">
+  <rect width="40" height="40" rx="10" fill="#9E0B0F" />
+  <circle cx="20" cy="20" r="14" stroke="#FFFFFF" stroke-width="1.6" />
+  <circle cx="20" cy="20" r="11" stroke="#F4C4C5" stroke-width="1" stroke-dasharray="2.5 2" />
+  <path d="M14.5 15.5H25.5M14.5 20H23M14.5 24.5H25.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+</svg>

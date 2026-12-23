@@ -1,0 +1,346 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Brand (diselaraskan dari theme React Native Paper) */
+  --primary: #9e0b0f;
+  --on-primary: #ffffff;
+  --primary-container: #f4c4c5;
+  --on-primary-container: #600608;
+  --off-primary-container: #e0e0e0;
+
+  --secondary: #5e2129;
+  --on-secondary: #ffffff;
+  --secondary-container: #d69399;
+  --on-secondary-container: #3c1116;
+
+  --tertiary: #b3475b;
+  --on-tertiary: #ffffff;
+
+  /* Neutrals & Surfaces */
+  --background: #f5f5f5;
+  --on-background: #2e2e2e;
+  --surface: #ffffff;
+  --on-surface: #3d1c20;
+  --surface-variant: #e0e0e0;
+  --on-surface-variant: #5a2d32;
+
+  /* Borders & Overlays */
+  --outline: #7a3e42;
+  --outline-variant: #bfa5a7;
+  --border: #cccccc;
+  --backdrop: rgba(28, 28, 28, 0.5);
+
+  /* Elevation */
+  --elevation-0: #ffffff;
+  --elevation-1: #f8f8f8;
+  --elevation-2: #f2f2f2;
+  --elevation-3: #ececec;
+  --elevation-4: #e6e6e6;
+  --elevation-5: #dfdfdf;
+
+  /* Inverse & Disabled */
+  --inverse-surface: #2c2c2c;
+  --inverse-on-surface: #f5f5f5;
+  --inverse-primary: #f4c4c5;
+  --surface-disabled: rgba(46, 46, 46, 0.12);
+  --on-surface-disabled: rgba(46, 46, 46, 0.38);
+
+  /* Notification (WCAG AA 5.71:1 di atas putih) */
+  --notification: #c81e2c;
+
+  /* Semantic Status (khusus emma_cap) */
+  --success: #166534;
+  --on-success: #ffffff;
+  --success-container: #dcfce7;
+  --on-success-container: #14532d;
+
+  --warning: #b45309;
+  --on-warning: #ffffff;
+  --warning-container: #fef3c7;
+  --on-warning-container: #78350f;
+
+  --info: #1d4ed8;
+  --on-info: #ffffff;
+  --info-container: #dbeafe;
+  --on-info-container: #1e3a8a;
+
+  --danger: #b91c1c;
+  --on-danger: #ffffff;
+  --danger-container: #fee2e2;
+  --on-danger-container: #991b1b;
+
+  /* Canvas PDF */
+  --canvas-desk: #ececec;
+}
+
+.dark {
+  --background: #1c1b1b;
+  --on-background: #f5f5f5;
+  --surface: #2c2c2c;
+  --on-surface: #f5f5f5;
+  --surface-variant: #3a3435;
+  --on-surface-variant: #e0c9cb;
+
+  --primary: #f4c4c5;
+  --on-primary: #3d0608;
+  --primary-container: #5c1a20;
+  --on-primary-container: #fde4e5;
+  --off-primary-container: #3d3536;
+
+  --secondary: #e2a2a8;
+  --on-secondary: #3c1116;
+  --secondary-container: #4a2126;
+  --on-secondary-container: #f5dce0;
+
+  --tertiary: #e08a9a;
+  --on-tertiary: #3b0d17;
+
+  --outline: #bfa5a7;
+  --outline-variant: #6e5a5c;
+  --border: #4a4042;
+  --backdrop: rgba(10, 10, 10, 0.72);
+
+  --elevation-0: #222021;
+  --elevation-1: #282526;
+  --elevation-2: #322e2f;
+  --elevation-3: #3b3536;
+  --elevation-4: #443d3e;
+  --elevation-5: #4d4547;
+
+  --inverse-surface: #f5f5f5;
+  --inverse-on-surface: #2c2c2c;
+  --inverse-primary: #9e0b0f;
+  --surface-disabled: rgba(245, 245, 245, 0.12);
+  --on-surface-disabled: rgba(245, 245, 245, 0.45);
+
+  --notification: #f87171;
+
+  --success: #4ade80;
+  --on-success: #052e16;
+  --success-container: #143321;
+  --on-success-container: #bbf7d0;
+
+  --warning: #fbbf24;
+  --on-warning: #451a03;
+  --warning-container: #3d280c;
+  --on-warning-container: #fde68a;
+
+  --info: #60a5fa;
+  --on-info: #172554;
+  --info-container: #172a4a;
+  --on-info-container: #bfdbfe;
+
+  --danger: #f87171;
+  --on-danger: #450a0a;
+  --danger-container: #451517;
+  --on-danger-container: #fecaca;
+
+  --canvas-desk: #141414;
+}
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-off-primary-container: var(--off-primary-container);
+
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+
+  --color-tertiary: var(--tertiary);
+  --color-on-tertiary: var(--on-tertiary);
+
+  --color-background: var(--background);
+  --color-on-background: var(--on-background);
+  --color-surface: var(--surface);
+  --color-on-surface: var(--on-surface);
+  --color-surface-variant: var(--surface-variant);
+  --color-on-surface-variant: var(--on-surface-variant);
+
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-border: var(--border);
+  --color-backdrop: var(--backdrop);
+
+  --color-elevation-0: var(--elevation-0);
+  --color-elevation-1: var(--elevation-1);
+  --color-elevation-2: var(--elevation-2);
+  --color-elevation-3: var(--elevation-3);
+  --color-elevation-4: var(--elevation-4);
+  --color-elevation-5: var(--elevation-5);
+
+  --color-inverse-surface: var(--inverse-surface);
+  --color-inverse-on-surface: var(--inverse-on-surface);
+  --color-inverse-primary: var(--inverse-primary);
+  --color-surface-disabled: var(--surface-disabled);
+  --color-on-surface-disabled: var(--on-surface-disabled);
+  --color-notification: var(--notification);
+
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
+
+  --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+
+  --color-info: var(--info);
+  --color-on-info: var(--on-info);
+  --color-info-container: var(--info-container);
+  --color-on-info-container: var(--on-info-container);
+
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-danger-container: var(--danger-container);
+  --color-on-danger-container: var(--on-danger-container);
+
+  --color-canvas-desk: var(--canvas-desk);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--on-background);
+    background-color: var(--background);
+    accent-color: var(--primary);
+    caret-color: var(--primary);
+  }
+
+  ::selection {
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Fine archival scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--elevation-2);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--outline-variant);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--outline);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    .skeleton-shimmer::after {
+      animation: none !important;
+      opacity: 0 !important;
+    }
+  }
+}
+
+@keyframes emma-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--elevation-3);
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.58) 50%,
+    transparent 100%
+  );
+  animation: emma-shimmer 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dark .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.085) 50%,
+    transparent 100%
+  );
+}
+
+@keyframes emma-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.toast-progress-bar {
+  transform-origin: left;
+  animation: emma-toast-progress var(--toast-duration, 4500ms) linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-progress-bar {
+    animation: none;
+  }
+}
