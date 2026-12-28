@@ -90,9 +90,6 @@ export function DocumentsListPage() {
             <h1 className="text-2xl font-semibold tracking-tight text-on-surface">
               Riwayat Dokumen Bercap
             </h1>
-            <p className="text-sm text-on-surface-variant">
-              Telusuri dokumen yang telah difinalisasi, unduh berkas bercap, atau periksa status verifikasi QR.
-            </p>
           </div>
 
           <Link to="/documents/new" className="shrink-0">

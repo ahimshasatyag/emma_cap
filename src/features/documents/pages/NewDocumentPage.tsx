@@ -184,15 +184,6 @@ export function NewDocumentPage() {
     return (
       <div className="max-w-7xl mx-auto py-3">
         <Card padding="none" className="overflow-hidden">
-          <div className="px-5 pt-5 pb-2 sm:px-6 space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-on-surface">
-              Workspace Pembubuhan Cap
-            </h1>
-            <p className="text-sm text-on-surface-variant">
-              Unggah dokumen PDF, atur posisi cap dan QR pada permukaan kanvas netral, lalu finalisasi untuk menghasilkan hash SHA-256.
-            </p>
-          </div>
-
           <div className="p-6">
             <FileDropzone
               embedded

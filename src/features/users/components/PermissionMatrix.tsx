@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   CheckCircle,
-  LockSimple,
   MagnifyingGlass,
   Prohibit,
   SealCheck,
@@ -235,11 +234,6 @@ export function PermissionMatrix({
                     </Badge>
                   )}
                 </div>
-                <p className="text-xs text-on-surface-variant">
-                  {isOwner
-                    ? 'Akun Owner otomatis memiliki akses penuh ke seluruh master cap aktif.'
-                    : `${grantedCountForSelected} dari ${stamps.length} master cap diizinkan untuk akun ini.`}
-                </p>
               </div>
 
               {isEditable && onBulkUpdatePermissions && (
@@ -267,15 +261,6 @@ export function PermissionMatrix({
                 </div>
               )}
             </div>
-
-            {isOwner && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-outline-variant/60 bg-surface px-3.5 py-2.5 text-xs text-on-surface-variant">
-                <LockSimple size={16} weight="bold" className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-                <span>
-                  Hak akses Owner tidak perlu diatur satu per satu. Pilih akun berstatus <strong className="text-on-surface">OPERATOR</strong> di panel kiri untuk mengaktifkan atau mencabut izin cap tertentu.
-                </span>
-              </div>
-            )}
 
             {!isOwner && !selectedUser.active && (
               <div className="flex items-start gap-2.5 rounded-xl border border-danger/50 bg-danger-container px-3.5 py-2.5 text-xs text-on-danger-container">

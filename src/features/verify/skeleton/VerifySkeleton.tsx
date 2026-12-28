@@ -53,16 +53,10 @@ export function VerifySkeleton({ variant = 'page', hasToken = false }: VerifySke
       <div role="status" aria-live="polite">
         <span className="sr-only">Memuat halaman verifikasi dokumen...</span>
 
-        {/* Header VerifyPage */}
-        <div className="px-5 pt-5 pb-2 sm:px-6 space-y-2">
-          <Skeleton className="h-7 w-72 max-w-full" />
-          <Skeleton className="h-4 w-[520px] max-w-full" />
-        </div>
-
-        {/* Form Token Verifikasi atau Nomor Dokumen */}
+        {/* Form Verifikasi Nomor Dokumen */}
         <div className="px-5 py-3 sm:px-6 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
           <div className="flex-1 space-y-1.5">
-            <Skeleton className="h-4 w-56" />
+            <Skeleton className="h-4 w-48" />
             <Skeleton className="h-10 w-full rounded-lg" />
           </div>
           <Skeleton className="h-10 sm:w-[148px] rounded-lg shrink-0" />
@@ -75,8 +69,8 @@ export function VerifySkeleton({ variant = 'page', hasToken = false }: VerifySke
         <div className="p-6">
           <div className="rounded-xl border-2 border-dashed border-outline-variant/60 bg-elevation-1/50 p-6 flex flex-col items-center text-center space-y-3">
             <Skeleton className="h-11 w-11 rounded-xl" />
-            <div className="space-y-2 flex flex-col items-center w-full">
-              <Skeleton className="h-4 w-72 max-w-full" />
+            <div className="space-y-1.5 flex flex-col items-center w-full">
+              <Skeleton className="h-4 w-80 max-w-full" />
               <Skeleton className="h-3.5 w-96 max-w-full" />
             </div>
             <Skeleton className="h-10 w-44 rounded-lg" />

@@ -96,9 +96,6 @@ export function StampsPage() {
             <h1 className="text-2xl font-semibold tracking-tight text-on-surface">
               Master Cap Organisasi
             </h1>
-            <p className="text-sm text-on-surface-variant">
-              Kelola cap dari template terdaftar atau rancang cap baru.
-            </p>
           </div>
         </div>
 

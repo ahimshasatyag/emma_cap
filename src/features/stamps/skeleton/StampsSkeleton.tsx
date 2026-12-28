@@ -4,7 +4,7 @@ export interface StampsSkeletonProps {
   cards?: number;
 }
 
-export function StampsSkeleton({ cards = 6 }: StampsSkeletonProps) {
+export function StampsSkeleton({ cards = 3 }: StampsSkeletonProps) {
   return (
     <div
       role="status"
@@ -27,7 +27,10 @@ export function StampsSkeleton({ cards = 6 }: StampsSkeletonProps) {
               <Skeleton className="h-6 w-16 rounded-full shrink-0" />
             </div>
 
-            <Skeleton className="h-32 w-full rounded-xl" />
+            {/* Area pratinjau cap (StampPreviewBox compact) */}
+            <div className="flex items-center justify-center rounded-xl border border-border/70 bg-canvas-desk/70 p-3">
+              <Skeleton className="h-24 w-44 rounded-lg" />
+            </div>
 
             <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
               {Array.from({ length: 4 }).map((__, metaIdx) => (

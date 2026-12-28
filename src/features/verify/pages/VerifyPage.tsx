@@ -48,22 +48,13 @@ export function VerifyPage({ embedded = false }: VerifyPageProps) {
 
   const content = (
     <Card padding="none" className="overflow-hidden">
-      <div className="px-5 pt-5 pb-2 sm:px-6 space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-on-surface">
-          Verifikasi Keaslian Dokumen Bercap
-        </h1>
-        <p className="text-sm text-on-surface-variant leading-relaxed">
-          Periksa status keabsahan token QR dan cocokkan sidik jari SHA-256 dokumen PDF Anda secara lokal di browser.
-        </p>
-      </div>
-
       <form
         onSubmit={handleSearch}
         className="px-5 py-3 sm:px-6 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end"
       >
         <div className="flex-1">
           <Input
-            label="Token Verifikasi atau Nomor Dokumen"
+            label="Verifikasi Nomor Dokumen"
             value={searchInput}
             onChange={(event) => setEditedInput({ token, value: event.target.value })}
             placeholder="Contoh: VRF-2026-... atau DOC-..."
@@ -71,7 +62,7 @@ export function VerifyPage({ embedded = false }: VerifyPageProps) {
           />
         </div>
         <Button type="submit" variant="primary" className="sm:min-w-[148px]">
-          Periksa Token
+          Periksa
         </Button>
       </form>
 

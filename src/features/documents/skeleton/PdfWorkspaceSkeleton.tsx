@@ -1,6 +1,35 @@
 import { Skeleton } from '@/components/ui/Skeleton';
 
-export function PdfWorkspaceSkeleton() {
+export interface PdfWorkspaceSkeletonProps {
+  /** 'dropzone' untuk tampilan awal unggah PDF; 'workspace' untuk kanvas PDF 3-panel */
+  variant?: 'dropzone' | 'workspace';
+}
+
+export function PdfWorkspaceSkeleton({ variant = 'workspace' }: PdfWorkspaceSkeletonProps) {
+  if (variant === 'dropzone') {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="rounded-xl border-2 border-dashed border-outline-variant/60 bg-elevation-1/50 p-8 sm:p-10 flex flex-col items-center text-center"
+      >
+        <span className="sr-only">Memuat workspace pembubuhan cap...</span>
+
+        <Skeleton className="mb-4 h-14 w-14 rounded-xl" />
+        <Skeleton className="h-5 w-72 max-w-full" />
+        <div className="mt-2 space-y-1.5 flex flex-col items-center w-full max-w-md">
+          <Skeleton className="h-3.5 w-full" />
+          <Skeleton className="h-3.5 w-3/4" />
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Skeleton className="h-10 w-40 rounded-lg" />
+          <Skeleton className="h-10 w-52 rounded-lg" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       role="status"

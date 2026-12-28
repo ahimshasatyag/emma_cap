@@ -242,9 +242,6 @@ export function UsersPage() {
             <h1 className="text-2xl font-semibold tracking-tight text-on-surface">
               Manajemen Akun &amp; Izin Cap
             </h1>
-            <p className="text-sm text-on-surface-variant">
-              Kelola akun individu staf untuk hak akses cap per Operator.
-            </p>
           </div>
 
           <Button

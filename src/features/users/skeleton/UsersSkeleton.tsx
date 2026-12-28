@@ -40,7 +40,7 @@ export function UsersSkeleton({ mode = 'accounts', rows = 5 }: UsersSkeletonProp
                 <Skeleton className="h-3 w-64 max-w-full" />
               </div>
               <div className="flex gap-2">
-                <Skeleton className="h-9 w-32 rounded-lg" />
+                <Skeleton className="h-9 w-36 rounded-lg" />
                 <Skeleton className="h-9 w-24 rounded-lg" />
               </div>
             </div>
@@ -100,22 +100,13 @@ export function UsersSkeleton({ mode = 'accounts', rows = 5 }: UsersSkeletonProp
               <Skeleton className="h-6 w-16 rounded-full" />
             </div>
             <div className="col-span-4 sm:col-span-2">
-              <Skeleton className="h-8 w-24 rounded-lg" />
+              <Skeleton className="h-8 w-28 rounded-lg" />
             </div>
             <div className="col-span-12 sm:col-span-2 flex justify-end">
               <Skeleton className="h-9 w-24 rounded-lg" />
             </div>
           </div>
         ))}
-      </div>
-
-      <div className="border-t border-border/70 px-5 py-3 flex items-center justify-between gap-3">
-        <Skeleton className="h-3.5 w-52" />
-        <div className="flex items-center gap-1.5">
-          <Skeleton className="h-9 w-24 rounded-lg" />
-          <Skeleton className="h-9 w-9 rounded-lg" />
-          <Skeleton className="h-9 w-24 rounded-lg" />
-        </div>
       </div>
     </div>
   );

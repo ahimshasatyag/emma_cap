@@ -64,9 +64,6 @@ export function AuditLogsPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-on-surface">
             Audit Log Aktivitas
           </h1>
-          <p className="text-sm text-on-surface-variant">
-            Catatan jejak operasional bersifat append-only (tidak dapat diubah atau dihapus).
-          </p>
         </div>
 
         <Button

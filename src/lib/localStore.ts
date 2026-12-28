@@ -68,7 +68,7 @@ const INITIAL_STAMPS: StampTemplate[] = [
 const INITIAL_USERS: ManagedUser[] = [
   {
     id: 'usr-owner-01',
-    name: 'Pemilik Organisasi (Akun Lokal)',
+    name: 'Pemilik Organisasi',
     email: 'owner@organisasi.local',
     role: 'OWNER',
     active: true,
@@ -77,7 +77,7 @@ const INITIAL_USERS: ManagedUser[] = [
   },
   {
     id: 'usr-operator-01',
-    name: 'Operator Dokumen (Akun Lokal)',
+    name: 'Operator Dokumen',
     email: 'operator@organisasi.local',
     role: 'OPERATOR',
     active: true,
@@ -109,17 +109,17 @@ export function readLocalDb(): LocalDbState {
       stamps:
         Array.isArray(parsed.stamps) && parsed.stamps.length > 0
           ? parsed.stamps.map((raw) => {
-              const legacyFont =
-                'fontFamily' in raw && typeof raw.fontFamily === 'string'
-                  ? raw.fontFamily
-                  : 'Inter';
-              return {
-                ...raw,
-                nameFontFamily: raw.nameFontFamily || legacyFont,
-                organizationFontFamily: raw.organizationFontFamily || legacyFont,
-                subtitleFontFamily: raw.subtitleFontFamily || legacyFont,
-              };
-            })
+            const legacyFont =
+              'fontFamily' in raw && typeof raw.fontFamily === 'string'
+                ? raw.fontFamily
+                : 'Inter';
+            return {
+              ...raw,
+              nameFontFamily: raw.nameFontFamily || legacyFont,
+              organizationFontFamily: raw.organizationFontFamily || legacyFont,
+              subtitleFontFamily: raw.subtitleFontFamily || legacyFont,
+            };
+          })
           : INITIAL_STAMPS,
       users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : INITIAL_USERS,
       documents: Array.isArray(parsed.documents) ? parsed.documents : [],
