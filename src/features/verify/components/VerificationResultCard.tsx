@@ -37,7 +37,7 @@ export function VerificationResultCard({
         </span>
         <div className="space-y-1">
           <h2 className="text-base font-semibold text-on-surface">
-            Token Verifikasi Tidak Ditemukan
+            Verifikasi Tidak Ditemukan
           </h2>
           <p className="text-sm text-on-surface-variant leading-relaxed">
             Token <span className="font-mono text-on-surface">{record.verifyToken || '(kosong)'}</span> belum tercatat pada registri dokumen EMMA CAP. Pastikan kode QR atau nomor dokumen yang Anda masukkan sesuai.
@@ -156,14 +156,14 @@ export function VerificationResultCard({
 
           <div className="sm:col-span-2 pt-2 border-t border-border">
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-xs text-on-surface-variant">Sidik Jari Hash SHA-256</dt>
+              <dt className="text-xs text-on-surface-variant">Kode Dokumen</dt>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => void handleCopyHash()}
                 leftIcon={copiedHash ? <Check size={14} weight="bold" /> : <Copy size={14} weight="regular" />}
               >
-                {copiedHash ? 'Tersalin' : 'Salin Hash'}
+                {copiedHash ? 'Tersalin' : 'Salin Kode Dokumen'}
               </Button>
             </div>
             <dd className="mt-1 rounded-lg border border-border bg-elevation-1 px-3 py-2 font-mono text-xs text-on-surface break-all select-all">

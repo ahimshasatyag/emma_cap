@@ -105,7 +105,7 @@ export function DocumentsListPage() {
               label="Cari Dokumen"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Nomor dokumen, judul, token QR, atau potongan SHA-256"
+              placeholder="Nomor dokumen, judul, token QR, atau kode dokumen"
               leftAdornment={<MagnifyingGlass size={16} weight="regular" />}
             />
             <Select

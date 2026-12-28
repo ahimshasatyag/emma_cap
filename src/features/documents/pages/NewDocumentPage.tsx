@@ -128,7 +128,7 @@ export function NewDocumentPage() {
                 Dokumen Bercap Berhasil Diterbitkan
               </h1>
               <p className="text-sm text-on-surface-variant">
-                Hash SHA-256 dan token verifikasi telah dikunci secara permanen ke audit log.
+                Kode dokumen dan verifikasi telah dikunci secara permanen ke audit log.
               </p>
             </div>
           </div>
@@ -254,7 +254,7 @@ export function NewDocumentPage() {
         <div className="p-6 max-w-xl mx-auto space-y-3 text-center">
           <p className="text-sm font-medium text-danger">{pdfError}</p>
           <Button variant="secondary" onClick={handleResetWorkspace}>
-            Pilih Berkas PDF Lain
+            Pilih Berkas PDF
           </Button>
         </div>
       )}
@@ -291,7 +291,6 @@ export function NewDocumentPage() {
             selectedPlacement={placementState.selectedPlacement}
             totalPlacements={placementState.placements.length}
             onAddStamp={placementState.addStamp}
-            onAddQr={placementState.addQrBlock}
             onUpdatePdfRect={placementState.updatePdfRect}
             onUpdateProps={placementState.updateItemProps}
             onRemovePlacement={placementState.removePlacement}

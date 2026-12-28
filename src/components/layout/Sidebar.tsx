@@ -336,7 +336,9 @@ export function Sidebar({
               />
               <input
                 ref={searchRef}
-                type="search"
+                type="text"
+                inputMode="search"
+                enterKeyHint="search"
                 value={menuQuery}
                 onChange={(event) => setMenuQuery(event.target.value)}
                 onKeyDown={(event) => {

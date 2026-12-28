@@ -64,8 +64,8 @@ export function DocumentTable({
       ),
     },
     {
-      key: 'hash',
-      header: 'Hash SHA-256',
+      key: 'kode',
+      header: 'Kode Dokumen',
       render: (doc) => (
         <div className="space-y-0.5">
           <p className="font-mono text-xs text-on-surface" title={doc.sha256}>

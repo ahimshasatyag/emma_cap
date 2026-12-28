@@ -3,7 +3,6 @@ import {
   ArrowClockwise,
   ArrowCounterClockwise,
   Plus,
-  QrCode,
   SealCheck,
   Trash,
 } from '@phosphor-icons/react';
@@ -18,7 +17,6 @@ export interface StampToolboxProps {
   selectedPlacement: StampPlacementItem | null;
   totalPlacements: number;
   onAddStamp: (stamp: StampTemplate, dynamicText?: string) => void;
-  onAddQr: () => void;
   onUpdatePdfRect: (id: string, patch: Partial<RectBox>) => void;
   onUpdateProps: (
     id: string,
@@ -33,7 +31,6 @@ export function StampToolbox({
   selectedPlacement,
   totalPlacements,
   onAddStamp,
-  onAddQr,
   onUpdatePdfRect,
   onUpdateProps,
   onRemovePlacement,
@@ -51,17 +48,14 @@ export function StampToolbox({
       <div className="flex-1 overflow-y-auto p-4 space-y-5">
         <section className="space-y-2.5">
           <div>
-            <h2 className="text-sm font-semibold text-on-surface">Cap Sesuai Izin Anda</h2>
-            <p className="text-xs text-on-surface-variant">
-              Klik cap untuk menambahkan ke halaman aktif, lalu geser pada kanvas.
-            </p>
+            <h2 className="text-sm font-semibold text-on-surface">Cap Digital</h2>
           </div>
 
           <Input
-            label="Teks Dinamis Opsional (Tanggal / Nomor)"
+            label="Teks Dinamis"
+            type="date"
             value={dynamicText}
             onChange={(event) => setDynamicText(event.target.value)}
-            placeholder="Contoh: 2026-12-22 atau NO.014/SK"
           />
 
           {permittedStamps.length === 0 ? (
@@ -103,15 +97,6 @@ export function StampToolbox({
             </div>
           )}
 
-          <Button
-            variant="secondary"
-            size="sm"
-            className="w-full"
-            onClick={onAddQr}
-            leftIcon={<QrCode size={16} weight="regular" />}
-          >
-            Sisipkan Blok QR Verifikasi
-          </Button>
         </section>
 
         <section className="border-t border-border pt-4 space-y-3">
@@ -119,7 +104,7 @@ export function StampToolbox({
 
           {!selectedPlacement ? (
             <p className="text-xs text-on-surface-variant leading-relaxed">
-              Pilih salah satu cap atau QR di atas halaman PDF untuk mengatur koordinat, ukuran, rotasi, atau menghapusnya.
+              Pilih salah satu cap di atas halaman PDF untuk mengatur koordinat, ukuran, rotasi, atau menghapusnya.
             </p>
           ) : (
             <div className="space-y-3">

@@ -56,7 +56,7 @@ export function FinalizeModal({
       open={open}
       onClose={handleClose}
       title="Finalisasi & Kunci Dokumen ke Audit Log"
-      description="Setelah difinalisasi, cap disematkan permanen ke PDF dan sidik jari SHA-256 dicatat."
+      description="Setelah difinalisasi, cap disematkan permanen ke PDF dan kode dokumen dicatat."
       footer={
         <>
           <Button variant="secondary" onClick={handleClose} disabled={loading}>

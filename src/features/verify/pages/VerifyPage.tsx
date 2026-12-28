@@ -9,6 +9,7 @@ import { fetchVerificationByToken } from '../api/verifyApi';
 import { VerificationResultCard } from '../components/VerificationResultCard';
 import { LocalHashChecker } from '../components/LocalHashChecker';
 import { VerifySkeleton } from '../skeleton/VerifySkeleton';
+import type { VerificationRecord } from '../types/verify.types';
 
 export interface VerifyPageProps {
   embedded?: boolean;
@@ -18,6 +19,10 @@ export function VerifyPage({ embedded = false }: VerifyPageProps) {
   const { token = '' } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const [editedInput, setEditedInput] = useState<{ token: string; value: string } | null>(null);
+  const [fileMatchedState, setFileMatchedState] = useState<{
+    token: string;
+    record: VerificationRecord | null;
+  } | null>(null);
 
   useEffect(() => {
     if (!embedded) {
@@ -37,13 +42,26 @@ export function VerifyPage({ embedded = false }: VerifyPageProps) {
     enabled: activeLookup.length > 0,
   });
 
+  const fileMatchedRecord =
+    fileMatchedState && fileMatchedState.token === token ? fileMatchedState.record : null;
+
+  const activeRecord = activeLookup ? data : fileMatchedRecord;
+
   const handleSearch = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = searchInput.trim();
     if (!trimmed) return;
     setEditedInput(null);
+    setFileMatchedState(null);
     const resolvedBasePath = embedded ? '/verify-document' : '/verify';
     navigate(`${resolvedBasePath}/${encodeURIComponent(trimmed)}`);
+  };
+
+  const handleDocumentMatchedByFile = (record: VerificationRecord | null) => {
+    setFileMatchedState({ token, record });
+    if (record?.found && record.documentNumber && !activeLookup) {
+      setEditedInput({ token, value: record.documentNumber });
+    }
   };
 
   const content = (
@@ -68,9 +86,13 @@ export function VerifyPage({ embedded = false }: VerifyPageProps) {
 
       {isLoading && <VerifySkeleton variant="result" />}
 
-      {!isLoading && activeLookup && data && <VerificationResultCard embedded record={data} />}
+      {!isLoading && activeRecord && <VerificationResultCard embedded record={activeRecord} />}
 
-      <LocalHashChecker embedded expectedHash={data?.found ? data.sha256 : undefined} />
+      <LocalHashChecker
+        embedded
+        expectedHash={activeLookup && data?.found ? data.sha256 : undefined}
+        onDocumentMatched={handleDocumentMatchedByFile}
+      />
     </Card>
   );
 

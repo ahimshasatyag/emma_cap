@@ -64,7 +64,6 @@ export function PdfWorkspaceSkeleton({ variant = 'workspace' }: PdfWorkspaceSkel
           <Skeleton className="h-14 w-full rounded-xl" />
           <Skeleton className="h-14 w-full rounded-xl" />
         </div>
-        <Skeleton className="h-9 w-full rounded-lg" />
       </div>
     </div>
   );

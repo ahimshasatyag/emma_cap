@@ -282,11 +282,11 @@ export async function createSampleOfficialPdfBytes(): Promise<Uint8Array> {
 
   const bodyLines = [
     'Nomor Referensi : CONTOH-PDF-A4-01',
-    'Perihal         : Uji Penempatan Cap Digital & Verifikasi SHA-256',
+    'Perihal         : Uji Penempatan Cap Digital & Verifikasi dokumen',
     '',
     'Dokumen ini dibuat secara lokal oleh browser menggunakan pdf-lib untuk',
     'menguji penempatan cap digital, konversi koordinat layar ke satuan poin PDF,',
-    'penyematan tanda verifikasi QR, serta pengecekan hash SHA-256 secara lokal.',
+    'penyematan tanda verifikasi QR, serta pengecekan kode dokumen secara lokal.',
     '',
     'Silakan pilih cap dari panel alat di sebelah kanan, seret atau sesuaikan',
     'ukuran dan rotasinya di area tanda tangan di bawah, lalu klik Finalisasi',

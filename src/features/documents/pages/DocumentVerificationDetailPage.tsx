@@ -183,7 +183,7 @@ export function DocumentVerificationDetailPage() {
                 Detail Verifikasi Dokumen
               </h1>
               <p className="text-sm text-on-surface-variant">
-                Ringkasan sertifikat verifikasi, kode QR, sidik jari SHA-256, serta uji kecocokan berkas lokal.
+                Ringkasan sertifikat verifikasi, kode QR, dan uji kecocokan kode dokumen.
               </p>
             </div>
           </div>
