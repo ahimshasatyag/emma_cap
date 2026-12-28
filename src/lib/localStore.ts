@@ -1,10 +1,16 @@
 import type { AuthUser } from '@/features/auth/types/auth.types';
-import type { StampTemplate } from '@/features/stamps/types/stamp.types';
+import {
+  DEFAULT_STAMP_FONT_SIZES,
+  clampStampFontSize,
+  type StampTemplate,
+} from '@/features/stamps/types/stamp.types';
 import type { StampedDocumentRecord } from '@/features/documents/types/document.types';
 import type { ManagedUser } from '@/features/users/types/user.types';
 import type { AuditAction, AuditLogEntry } from '@/features/audit-logs/types/audit.types';
 
 const STORAGE_KEY = 'emma_cap_local_state_v1';
+let memoryPdfCache = new Map<string, string>();
+let memoryFallbackState: LocalDbState | null = null;
 
 export interface LocalDbState {
   stamps: StampTemplate[];
@@ -26,6 +32,9 @@ const INITIAL_STAMPS: StampTemplate[] = [
     nameFontFamily: 'Cinzel',
     organizationFontFamily: 'Inter',
     subtitleFontFamily: 'JetBrains Mono',
+    nameFontSize: DEFAULT_STAMP_FONT_SIZES.nameFontSize,
+    organizationFontSize: DEFAULT_STAMP_FONT_SIZES.organizationFontSize,
+    subtitleFontSize: DEFAULT_STAMP_FONT_SIZES.subtitleFontSize,
     active: true,
     allowDynamicText: true,
     createdAt: '2026-01-01T08:00:00.000Z',
@@ -42,6 +51,9 @@ const INITIAL_STAMPS: StampTemplate[] = [
     nameFontFamily: 'Plus Jakarta Sans',
     organizationFontFamily: 'Inter',
     subtitleFontFamily: 'JetBrains Mono',
+    nameFontSize: DEFAULT_STAMP_FONT_SIZES.nameFontSize,
+    organizationFontSize: DEFAULT_STAMP_FONT_SIZES.organizationFontSize,
+    subtitleFontSize: DEFAULT_STAMP_FONT_SIZES.subtitleFontSize,
     active: true,
     allowDynamicText: true,
     createdAt: '2026-01-01T08:05:00.000Z',
@@ -58,6 +70,9 @@ const INITIAL_STAMPS: StampTemplate[] = [
     nameFontFamily: 'Libre Baskerville',
     organizationFontFamily: 'Inter',
     subtitleFontFamily: 'Space Mono',
+    nameFontSize: DEFAULT_STAMP_FONT_SIZES.nameFontSize,
+    organizationFontSize: DEFAULT_STAMP_FONT_SIZES.organizationFontSize,
+    subtitleFontSize: DEFAULT_STAMP_FONT_SIZES.subtitleFontSize,
     active: true,
     allowDynamicText: false,
     createdAt: '2026-01-01T08:10:00.000Z',
@@ -100,14 +115,21 @@ export function readLocalDb(): LocalDbState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
+      if (memoryFallbackState) return memoryFallbackState;
       const initial = createDefaultState();
       writeLocalDb(initial);
       return initial;
     }
     const parsed = JSON.parse(raw) as Partial<LocalDbState>;
+    const hydratedDocuments = Array.isArray(parsed.documents)
+      ? parsed.documents.map((doc) => ({
+          ...doc,
+          localPdfBase64: doc.localPdfBase64 ?? memoryPdfCache.get(doc.id),
+        }))
+      : [];
     return {
       stamps:
-        Array.isArray(parsed.stamps) && parsed.stamps.length > 0
+        Array.isArray(parsed.stamps)
           ? parsed.stamps.map((raw) => {
             const legacyFont =
               'fontFamily' in raw && typeof raw.fontFamily === 'string'
@@ -118,31 +140,71 @@ export function readLocalDb(): LocalDbState {
               nameFontFamily: raw.nameFontFamily || legacyFont,
               organizationFontFamily: raw.organizationFontFamily || legacyFont,
               subtitleFontFamily: raw.subtitleFontFamily || legacyFont,
+              nameFontSize: clampStampFontSize(
+                typeof raw.nameFontSize === 'number'
+                  ? raw.nameFontSize
+                  : DEFAULT_STAMP_FONT_SIZES.nameFontSize,
+                DEFAULT_STAMP_FONT_SIZES.nameFontSize,
+              ),
+              organizationFontSize: clampStampFontSize(
+                typeof raw.organizationFontSize === 'number'
+                  ? raw.organizationFontSize
+                  : DEFAULT_STAMP_FONT_SIZES.organizationFontSize,
+                DEFAULT_STAMP_FONT_SIZES.organizationFontSize,
+              ),
+              subtitleFontSize: clampStampFontSize(
+                typeof raw.subtitleFontSize === 'number'
+                  ? raw.subtitleFontSize
+                  : DEFAULT_STAMP_FONT_SIZES.subtitleFontSize,
+                DEFAULT_STAMP_FONT_SIZES.subtitleFontSize,
+              ),
             };
           })
           : INITIAL_STAMPS,
       users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : INITIAL_USERS,
-      documents: Array.isArray(parsed.documents) ? parsed.documents : [],
+      documents: hydratedDocuments,
       auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
       sessionUserId: typeof parsed.sessionUserId === 'string' ? parsed.sessionUserId : null,
     };
   } catch {
-    return createDefaultState();
+    return memoryFallbackState ?? createDefaultState();
   }
 }
 
 export function writeLocalDb(state: LocalDbState): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Jika quota localStorage penuh karena base64 PDF besar, simpan metadata tanpa base64 lama
-    const slimDocuments = state.documents.map((doc, idx) =>
-      idx === 0 ? doc : { ...doc, localPdfBase64: undefined },
-    );
+  memoryFallbackState = state;
+  memoryPdfCache = new Map();
+  for (const doc of state.documents) {
+    if (doc.localPdfBase64) {
+      memoryPdfCache.set(doc.id, doc.localPdfBase64);
+    }
+  }
+
+  const attempts: LocalDbState[] = [
+    state,
+    {
+      ...state,
+      documents: state.documents.map((doc, idx) =>
+        idx === 0 ? doc : { ...doc, localPdfBase64: undefined },
+      ),
+    },
+    {
+      ...state,
+      documents: state.documents.map((doc) => ({ ...doc, localPdfBase64: undefined })),
+    },
+    {
+      ...state,
+      documents: state.documents.map((doc) => ({ ...doc, localPdfBase64: undefined })),
+      auditLogs: state.auditLogs.slice(0, 200),
+    },
+  ];
+
+  for (const candidate of attempts) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, documents: slimDocuments }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(candidate));
+      return;
     } catch {
-      // Abaikan jika penyimpanan dibatasi
+      // Coba versi yang lebih ringkas bila quota localStorage penuh karena base64 PDF
     }
   }
 }

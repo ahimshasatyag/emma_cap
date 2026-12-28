@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import type { StampPlacementItem } from '@/features/documents/types/document.types';
+import { formatStampDynamicDate } from '@/features/stamps/types/stamp.types';
 import { ensureGoogleFontReady, formatCanvasFontFamily } from '@/lib/googleFonts';
 
 function fitCanvasFontSize(
@@ -104,20 +105,19 @@ async function renderStampToPngBytes(
   const mainMaxWidth = Math.max(40, innerW * (isCurved ? 0.84 : 0.92));
   const metaMaxWidth = Math.max(36, innerW * (isCurved ? 0.7 : 0.9));
 
-  const baseTitlePt = Math.max(
-    10.5,
-    Math.min(24, Math.min(item.pdfRect.width / 10.5, item.pdfRect.height / 4.2)),
-  );
-  const desiredTitlePx = Math.round(baseTitlePt * scale);
-  const minTitlePx = Math.round(8.5 * scale);
-  const desiredMetaPx = Math.round(Math.max(8, Math.min(15, baseTitlePt * 0.72)) * scale);
-  const minMetaPx = Math.round(6.8 * scale);
+  const baseWidth = item.shape === 'circle' ? 124 : 158;
+  const boxScale = Math.max(0.65, Math.min(2.4, item.pdfRect.width / baseWidth));
+  const desiredTitlePx = Math.round((item.nameFontSize ?? 12) * boxScale * scale);
+  const minTitlePx = Math.round(6 * scale);
+  const desiredOrgPx = Math.round((item.organizationFontSize ?? 9) * boxScale * scale);
+  const desiredSubPx = Math.round((item.subtitleFontSize ?? 9) * boxScale * scale);
+  const minMetaPx = Math.round(5.5 * scale);
 
   const orgLine = (item.organizationLine ?? '').trim().toUpperCase().slice(0, 36);
   const mainTitle = (item.label || 'CAP RESMI').trim().toUpperCase().slice(0, 36);
-  const subLine = (item.dynamicText?.trim() || item.subtitleLine?.trim() || '')
-    .toUpperCase()
-    .slice(0, 36);
+  const subtitleText = (item.subtitleLine ?? '').trim().toUpperCase().slice(0, 36);
+  const rawDynamic = formatStampDynamicDate(item.dynamicText).toUpperCase().slice(0, 36);
+  const dynamicDateText = rawDynamic && rawDynamic !== subtitleText ? rawDynamic : '';
 
   // Pilih 1 baris atau 2 baris seimbang agar judul cap besar dan mudah dibaca
   let titleLines: string[] = [mainTitle];
@@ -162,10 +162,22 @@ async function renderStampToPngBytes(
   }
 
   const orgSize = orgLine
-    ? fitCanvasFontSize(ctx, orgLine, 600, orgFontStack, desiredMetaPx, minMetaPx, metaMaxWidth)
+    ? fitCanvasFontSize(ctx, orgLine, 600, orgFontStack, desiredOrgPx, minMetaPx, metaMaxWidth)
     : 0;
-  const subSize = subLine
-    ? fitCanvasFontSize(ctx, subLine, 600, subFontStack, desiredMetaPx, minMetaPx, metaMaxWidth)
+  const subSize = subtitleText
+    ? fitCanvasFontSize(ctx, subtitleText, 600, subFontStack, desiredSubPx, minMetaPx, metaMaxWidth)
+    : 0;
+  const dynamicDesiredPx = Math.max(minMetaPx, Math.round(desiredSubPx * 0.92));
+  const dynamicSize = dynamicDateText
+    ? fitCanvasFontSize(
+        ctx,
+        dynamicDateText,
+        600,
+        subFontStack,
+        dynamicDesiredPx,
+        minMetaPx,
+        metaMaxWidth,
+      )
     : 0;
 
   interface RenderRow {
@@ -176,6 +188,7 @@ async function renderStampToPngBytes(
     gapAfter: number;
   }
 
+  const hasBottomRows = Boolean(subtitleText || dynamicDateText);
   const rows: RenderRow[] = [];
   if (orgLine) {
     rows.push({
@@ -183,7 +196,7 @@ async function renderStampToPngBytes(
       font: `600 ${orgSize}px ${orgFontStack}`,
       size: orgSize,
       maxWidth: metaMaxWidth,
-      gapAfter: Math.round(titleSize * 0.36),
+      gapAfter: Math.round(titleSize * 0.34),
     });
   }
   titleLines.forEach((line, idx) => {
@@ -193,14 +206,27 @@ async function renderStampToPngBytes(
       font: `700 ${titleSize}px ${nameFontStack}`,
       size: titleSize,
       maxWidth: mainMaxWidth,
-      gapAfter: isLastTitle ? (subLine ? Math.round(titleSize * 0.36) : 0) : Math.round(titleSize * 0.16),
+      gapAfter: isLastTitle
+        ? hasBottomRows
+          ? Math.round(titleSize * 0.34)
+          : 0
+        : Math.round(titleSize * 0.16),
     });
   });
-  if (subLine) {
+  if (subtitleText) {
     rows.push({
-      text: subLine,
+      text: subtitleText,
       font: `600 ${subSize}px ${subFontStack}`,
       size: subSize,
+      maxWidth: metaMaxWidth,
+      gapAfter: dynamicDateText ? Math.round(subSize * 0.24) : 0,
+    });
+  }
+  if (dynamicDateText) {
+    rows.push({
+      text: dynamicDateText,
+      font: `600 ${dynamicSize}px ${subFontStack}`,
+      size: dynamicSize,
       maxWidth: metaMaxWidth,
       gapAfter: 0,
     });
@@ -516,19 +542,21 @@ export async function embedStampsIntoPdf(
         opacity: item.opacity,
       });
 
-      const subLine = (item.dynamicText?.trim() || item.subtitleLine?.trim() || '').slice(0, 28);
-      if (subLine) {
+      const subText = (item.subtitleLine?.trim() || '').slice(0, 28);
+      const dynText = formatStampDynamicDate(item.dynamicText).slice(0, 28);
+      const bottomParts = [subText, dynText && dynText !== subText ? dynText : ''].filter(Boolean);
+      bottomParts.forEach((line, idx) => {
         const subSize = Math.max(6, Math.min(8.5, width / 15));
-        const subWidth = fontMono.widthOfTextAtSize(subLine, subSize);
-        page.drawText(subLine, {
+        const subWidth = fontMono.widthOfTextAtSize(line, subSize);
+        page.drawText(line, {
           x: centerX - subWidth / 2,
-          y: centerY - 10,
+          y: centerY - 10 - idx * 9,
           size: subSize,
           font: fontMono,
           color: ink,
           opacity: item.opacity,
         });
-      }
+      });
     }
   }
 

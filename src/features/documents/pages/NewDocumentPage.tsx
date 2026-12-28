@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -12,8 +12,17 @@ import {
 } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/Dialog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { fetchStamps } from '@/features/stamps/api/stampsApi';
+import { useNavigationGuard } from '@/hooks/useNavigationGuard';
 import { useToast } from '@/hooks/useToast';
 import type { PageDimensions } from '@/lib/coords';
 import { formatFileSize } from '@/lib/fileValidation';
@@ -34,6 +43,7 @@ import type { StampedDocumentRecord } from '../types/document.types';
 export function NewDocumentPage() {
   const { user } = useAuth();
   const { notify } = useToast();
+  const { setNavigationGuard } = useNavigationGuard();
   const queryClient = useQueryClient();
 
   const [uploadedFile, setUploadedFile] = useState<{
@@ -45,6 +55,10 @@ export function NewDocumentPage() {
   const [canvasSize, setCanvasSize] = useState<PageDimensions>({ width: 0, height: 0 });
   const [finalizeOpen, setFinalizeOpen] = useState(false);
   const [finalizedRecord, setFinalizedRecord] = useState<StampedDocumentRecord | null>(null);
+  const [pendingLeaveAction, setPendingLeaveAction] = useState<{
+    kind: 'replace-pdf' | 'navigate';
+    proceed: () => void;
+  } | null>(null);
 
   const { data: allStamps = [] } = useQuery({
     queryKey: ['stamps'],
@@ -109,10 +123,56 @@ export function NewDocumentPage() {
     },
   });
 
-  const handleResetWorkspace = () => {
+  const handleResetWorkspace = useCallback(() => {
     setUploadedFile(null);
     setFinalizedRecord(null);
     placementState.clearPlacements();
+  }, [placementState]);
+
+  const hasUnsavedPlacements = Boolean(
+    uploadedFile && !finalizedRecord && placementState.placements.length >= 1,
+  );
+
+  useEffect(() => {
+    if (!hasUnsavedPlacements) {
+      setNavigationGuard(null);
+      return;
+    }
+
+    setNavigationGuard((proceed) => {
+      setPendingLeaveAction({ kind: 'navigate', proceed });
+      return true;
+    });
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      setNavigationGuard(null);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [hasUnsavedPlacements, setNavigationGuard]);
+
+  const handleRequestReplacePdf = () => {
+    if (hasUnsavedPlacements) {
+      setPendingLeaveAction({
+        kind: 'replace-pdf',
+        proceed: handleResetWorkspace,
+      });
+      return;
+    }
+    handleResetWorkspace();
+  };
+
+  const handleConfirmLeave = () => {
+    if (!pendingLeaveAction) return;
+    const action = pendingLeaveAction;
+    setPendingLeaveAction(null);
+    setNavigationGuard(null);
+    action.proceed();
   };
 
   if (finalizedRecord) {
@@ -210,7 +270,7 @@ export function NewDocumentPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={handleResetWorkspace}
+            onClick={handleRequestReplacePdf}
             leftIcon={<ArrowLeft size={15} weight="bold" />}
           >
             Ganti PDF
@@ -317,6 +377,49 @@ export function NewDocumentPage() {
           });
         }}
       />
+
+      <Dialog
+        open={Boolean(pendingLeaveAction)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPendingLeaveAction(null);
+        }}
+      >
+        <DialogContent from="top" showCloseButton className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>
+              {pendingLeaveAction?.kind === 'replace-pdf'
+                ? 'Ganti Dokumen PDF?'
+                : 'Tinggalkan Workspace?'}
+            </DialogTitle>
+            <DialogDescription>
+              Anda sudah menempatkan{' '}
+              <span className="font-mono font-semibold text-on-surface tabular-nums">
+                {placementState.placements.length}
+              </span>{' '}
+              elemen cap pada <span className="font-medium text-on-surface">{uploadedFile.name}</span>{' '}
+              yang belum difinalisasi. Jika dilanjutkan, seluruh posisi cap yang belum disimpan akan hilang.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setPendingLeaveAction(null)}
+            >
+              Batal
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={handleConfirmLeave}
+            >
+              {pendingLeaveAction?.kind === 'replace-pdf'
+                ? 'Ya, Ganti PDF'
+                : 'Ya, Pindah Halaman'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

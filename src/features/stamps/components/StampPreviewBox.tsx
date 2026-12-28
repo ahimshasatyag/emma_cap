@@ -1,7 +1,12 @@
 import { useEffect } from 'react';
 import { cn } from '@/lib/cn';
 import { formatFontFamilyCss, loadGoogleFontStylesheet } from '@/lib/googleFonts';
-import type { StampInkColor, StampShape } from '../types/stamp.types';
+import {
+  DEFAULT_STAMP_FONT_SIZES,
+  formatStampDynamicDate,
+  type StampInkColor,
+  type StampShape,
+} from '../types/stamp.types';
 
 export interface StampPreviewBoxProps {
   name: string;
@@ -12,6 +17,10 @@ export interface StampPreviewBoxProps {
   nameFontFamily?: string;
   organizationFontFamily?: string;
   subtitleFontFamily?: string;
+  nameFontSize?: number;
+  organizationFontSize?: number;
+  subtitleFontSize?: number;
+  dynamicDatePreview?: string;
   compact?: boolean;
 }
 
@@ -24,6 +33,10 @@ export function StampPreviewBox({
   nameFontFamily = 'Inter',
   organizationFontFamily = 'Inter',
   subtitleFontFamily = 'JetBrains Mono',
+  nameFontSize = DEFAULT_STAMP_FONT_SIZES.nameFontSize,
+  organizationFontSize = DEFAULT_STAMP_FONT_SIZES.organizationFontSize,
+  subtitleFontSize = DEFAULT_STAMP_FONT_SIZES.subtitleFontSize,
+  dynamicDatePreview,
   compact = false,
 }: StampPreviewBoxProps) {
   useEffect(() => {
@@ -33,6 +46,11 @@ export function StampPreviewBox({
   }, [nameFontFamily, organizationFontFamily, subtitleFontFamily]);
 
   const isFrameless = shape === 'none';
+  const formattedDynamicDate = formatStampDynamicDate(dynamicDatePreview);
+  const scaleFactor = compact ? 0.8 : 1;
+  const orgPx = Math.max(6, Math.round(organizationFontSize * scaleFactor));
+  const namePx = Math.max(7, Math.round(nameFontSize * scaleFactor));
+  const subPx = Math.max(6, Math.round(subtitleFontSize * scaleFactor));
 
   const dimensionClass =
     shape === 'circle'
@@ -86,28 +104,46 @@ export function StampPreviewBox({
             )}
           >
             <span
-              style={{ fontFamily: formatFontFamilyCss(organizationFontFamily) }}
-              className="text-[9px] font-semibold uppercase tracking-wide truncate max-w-full"
+              style={{
+                fontFamily: formatFontFamilyCss(organizationFontFamily),
+                fontSize: `${orgPx}px`,
+              }}
+              className="font-semibold uppercase leading-tight tracking-wide truncate max-w-full"
             >
               {organizationLine || 'NAMA ORGANISASI'}
             </span>
             <span
-              style={{ fontFamily: formatFontFamilyCss(nameFontFamily) }}
-              className={cn(
-                'font-bold uppercase leading-tight truncate max-w-full',
-                compact ? 'text-[11px]' : 'text-xs',
-              )}
+              style={{
+                fontFamily: formatFontFamilyCss(nameFontFamily),
+                fontSize: `${namePx}px`,
+              }}
+              className="font-bold uppercase leading-tight line-clamp-2 break-words max-w-full"
             >
               {name || 'NAMA CAP'}
             </span>
             {subtitleLine.trim().length > 0 && (
               <span
-                style={{ fontFamily: formatFontFamilyCss(subtitleFontFamily) }}
-                className="text-[9px] uppercase truncate max-w-full"
+                style={{
+                  fontFamily: formatFontFamilyCss(subtitleFontFamily),
+                  fontSize: `${subPx}px`,
+                }}
+                className="uppercase leading-tight truncate max-w-full"
               >
                 {subtitleLine.trim()}
               </span>
             )}
+            {formattedDynamicDate.length > 0 &&
+              formattedDynamicDate.toUpperCase() !== subtitleLine.trim().toUpperCase() && (
+                <span
+                  style={{
+                    fontFamily: formatFontFamilyCss(subtitleFontFamily),
+                    fontSize: `${Math.max(6, Math.round(subPx * 0.92))}px`,
+                  }}
+                  className="uppercase leading-tight tabular-nums truncate max-w-full"
+                >
+                  {formattedDynamicDate}
+                </span>
+              )}
           </div>
         </div>
       </div>

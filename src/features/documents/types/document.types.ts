@@ -9,11 +9,15 @@ export interface StampPlacementItem {
   stampId?: string;
   label: string;
   dynamicText?: string;
+  allowDynamicText?: boolean;
   inkColor: string;
   shape?: StampShape;
   nameFontFamily?: string;
   organizationFontFamily?: string;
   subtitleFontFamily?: string;
+  nameFontSize?: number;
+  organizationFontSize?: number;
+  subtitleFontSize?: number;
   organizationLine?: string;
   subtitleLine?: string;
   /** Koordinat asli PDF (origin kiri-bawah, pt 72 DPI) */

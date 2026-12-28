@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   CaretLeft,
   CaretRight,
@@ -17,6 +17,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import logoSmUrl from '@/assets/logo-sm.png';
+import { useNavigationGuard } from '@/hooks/useNavigationGuard';
 import { useTheme } from '@/hooks/useTheme';
 import { cn } from '@/lib/cn';
 import type { AuthUser } from '@/features/auth/types/auth.types';
@@ -146,6 +147,8 @@ export function Sidebar({
 }: SidebarProps) {
   const { isDark, toggleTheme } = useTheme();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { attemptNavigation } = useNavigationGuard();
   const [menuQuery, setMenuQuery] = useState('');
   const searchRef = useRef<HTMLInputElement | null>(null);
   const focusSearchAfterExpandRef = useRef(false);
@@ -418,8 +421,20 @@ export function Sidebar({
                       <NavLink
                         to={item.to}
                         end={item.end}
-                        onClick={() => {
-                          if (isMobileDrawer) onCloseMobile();
+                        onClick={(event) => {
+                          if (item.to === location.pathname) {
+                            if (isMobileDrawer) onCloseMobile();
+                            return;
+                          }
+                          const blocked = attemptNavigation(() => {
+                            if (isMobileDrawer) onCloseMobile();
+                            navigate(item.to);
+                          });
+                          if (blocked) {
+                            event.preventDefault();
+                          } else if (isMobileDrawer) {
+                            onCloseMobile();
+                          }
                         }}
                         aria-label={isCompact ? item.label : undefined}
                         className={({ isActive }) => {
@@ -553,7 +568,11 @@ export function Sidebar({
 
               <button
                 type="button"
-                onClick={onLogout}
+                onClick={() => {
+                  attemptNavigation(() => {
+                    onLogout();
+                  });
+                }}
                 aria-label="Keluar dari akun"
                 className={cn(
                   'group/rail relative flex h-9 w-9 items-center justify-center rounded-xl transition-colors duration-150',
@@ -587,7 +606,11 @@ export function Sidebar({
 
               <button
                 type="button"
-                onClick={onLogout}
+                onClick={() => {
+                  attemptNavigation(() => {
+                    onLogout();
+                  });
+                }}
                 aria-label="Keluar dari akun"
                 title="Keluar"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-danger-container hover:text-on-danger-container transition-colors dark:text-zinc-400"

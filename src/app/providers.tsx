@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -9,6 +10,10 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CheckCircle, Info, Warning, X, XCircle } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
+import {
+  NavigationGuardContext,
+  type NavigationGuardHandler,
+} from '@/hooks/useNavigationGuard';
 import { ThemeContext, useThemeState } from '@/hooks/useTheme';
 import { ToastContext, type ToastPayload } from '@/hooks/useToast';
 import { AuthContext } from '@/features/auth/hooks/useAuth';
@@ -214,12 +219,42 @@ function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+function NavigationGuardProvider({ children }: { children: ReactNode }) {
+  const guardRef = useRef<NavigationGuardHandler | null>(null);
+
+  const setNavigationGuard = useCallback((handler: NavigationGuardHandler | null) => {
+    guardRef.current = handler;
+  }, []);
+
+  const attemptNavigation = useCallback((proceed: () => void) => {
+    const guard = guardRef.current;
+    if (guard && guard(proceed)) {
+      return true;
+    }
+    proceed();
+    return false;
+  }, []);
+
+  const value = useMemo(
+    () => ({ setNavigationGuard, attemptNavigation }),
+    [setNavigationGuard, attemptNavigation],
+  );
+
+  return (
+    <NavigationGuardContext.Provider value={value}>
+      {children}
+    </NavigationGuardContext.Provider>
+  );
+}
+
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <ToastProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <NavigationGuardProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </NavigationGuardProvider>
         </ToastProvider>
       </ThemeProvider>
     </QueryClientProvider>

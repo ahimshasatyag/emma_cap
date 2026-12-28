@@ -5,7 +5,13 @@ import {
   readLocalDb,
   writeLocalDb,
 } from '@/lib/localStore';
-import { STAMP_SHAPE_LABELS, type CreateStampPayload, type StampTemplate } from '../types/stamp.types';
+import {
+  DEFAULT_STAMP_FONT_SIZES,
+  STAMP_SHAPE_LABELS,
+  clampStampFontSize,
+  type CreateStampPayload,
+  type StampTemplate,
+} from '../types/stamp.types';
 
 export async function fetchStamps(): Promise<StampTemplate[]> {
   if (hasRemoteApi()) {
@@ -38,6 +44,15 @@ export async function createStamp(payload: CreateStampPayload): Promise<StampTem
     nameFontFamily: payload.nameFontFamily.trim() || 'Inter',
     organizationFontFamily: payload.organizationFontFamily.trim() || 'Inter',
     subtitleFontFamily: payload.subtitleFontFamily.trim() || 'JetBrains Mono',
+    nameFontSize: clampStampFontSize(payload.nameFontSize, DEFAULT_STAMP_FONT_SIZES.nameFontSize),
+    organizationFontSize: clampStampFontSize(
+      payload.organizationFontSize,
+      DEFAULT_STAMP_FONT_SIZES.organizationFontSize,
+    ),
+    subtitleFontSize: clampStampFontSize(
+      payload.subtitleFontSize,
+      DEFAULT_STAMP_FONT_SIZES.subtitleFontSize,
+    ),
     active: true,
     allowDynamicText: payload.allowDynamicText,
     createdAt: now,
@@ -101,4 +116,41 @@ export async function toggleStampActive(
   writeLocalDb(db);
 
   return updated;
+}
+
+export async function deleteStamp(
+  stampId: string,
+  reason?: string,
+): Promise<StampTemplate> {
+  if (hasRemoteApi()) {
+    return apiRequest<StampTemplate>(`/stamps/${stampId}`, {
+      method: 'DELETE',
+      body: reason ? { reason } : undefined,
+    });
+  }
+
+  const db = readLocalDb();
+  const actor = getActiveLocalActor(db);
+  const existing = db.stamps.find((s) => s.id === stampId);
+  if (!existing) {
+    throw new Error('Master cap tidak ditemukan.');
+  }
+
+  db.stamps = db.stamps.filter((s) => s.id !== stampId);
+  db.users = db.users.map((u) => ({
+    ...u,
+    allowedStampIds: u.allowedStampIds.filter((id) => id !== stampId),
+  }));
+
+  appendLocalAuditLog(db, {
+    actor,
+    action: 'STAMP_STATUS_CHANGED',
+    targetType: 'STAMP',
+    targetId: existing.code,
+    summary: `Menghapus master cap "${existing.name}"`,
+    metadata: reason ? `dihapus=true alasan=${reason}` : 'dihapus=true',
+  });
+  writeLocalDb(db);
+
+  return existing;
 }

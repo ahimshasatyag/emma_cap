@@ -42,8 +42,9 @@ export function StampsSkeleton({ cards = 3 }: StampsSkeletonProps) {
             </div>
           </div>
 
-          <div className="flex justify-end pt-1">
-            <Skeleton className="h-9 w-32 rounded-lg" />
+          <div className="flex justify-end gap-2 pt-1">
+            <Skeleton className="h-9 w-28 rounded-lg" />
+            <Skeleton className="h-9 w-20 rounded-lg" />
           </div>
         </div>
       ))}

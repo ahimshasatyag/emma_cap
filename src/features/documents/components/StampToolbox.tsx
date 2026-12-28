@@ -52,7 +52,7 @@ export function StampToolbox({
           </div>
 
           <Input
-            label="Teks Dinamis"
+            label="Tanggal Dinamis"
             type="date"
             value={dynamicText}
             onChange={(event) => setDynamicText(event.target.value)}
@@ -116,6 +116,19 @@ export function StampToolbox({
                   {formatPdfCoordsLabel(selectedPlacement.pdfRect)}
                 </p>
               </div>
+
+              {selectedPlacement.allowDynamicText && (
+                <Input
+                  label="Tanggal pada Cap"
+                  type="date"
+                  value={selectedPlacement.dynamicText ?? ''}
+                  onChange={(event) =>
+                    onUpdateProps(selectedPlacement.id, {
+                      dynamicText: event.target.value,
+                    })
+                  }
+                />
+              )}
 
               <div className="grid grid-cols-2 gap-2">
                 <Input

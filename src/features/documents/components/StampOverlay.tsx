@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { ArrowsOutSimple, QrCode, Trash } from '@phosphor-icons/react';
 import type { PageDimensions, RectBox } from '@/lib/coords';
 import { formatFontFamilyCss, loadGoogleFontStylesheet } from '@/lib/googleFonts';
+import { formatStampDynamicDate } from '@/features/stamps/types/stamp.types';
 import { cn } from '@/lib/cn';
 import type { StampPlacementItem } from '../types/document.types';
 
@@ -154,11 +155,12 @@ export function StampOverlay({
               </div>
             ) : (
               (() => {
-                const titleFontPx = Math.max(
-                  10,
-                  Math.min(20, Math.min(rect.width / 12.5, rect.height / 4.4)),
-                );
-                const metaFontPx = Math.max(8, Math.min(13, titleFontPx * 0.72));
+                const baseWidth = item.shape === 'circle' ? 124 : 158;
+                const boxScale = Math.max(0.65, Math.min(2.2, rect.width / baseWidth));
+                const orgFontPx = Math.max(6, (item.organizationFontSize ?? 9) * boxScale);
+                const titleFontPx = Math.max(8, (item.nameFontSize ?? 12) * boxScale);
+                const subFontPx = Math.max(6, (item.subtitleFontSize ?? 9) * boxScale);
+                const formattedDynamicDate = formatStampDynamicDate(item.dynamicText);
 
                 return (
                   <div
@@ -188,7 +190,7 @@ export function StampOverlay({
                         <span
                           style={{
                             fontFamily: formatFontFamilyCss(item.organizationFontFamily),
-                            fontSize: `${metaFontPx}px`,
+                            fontSize: `${orgFontPx}px`,
                           }}
                           className="font-semibold leading-tight uppercase truncate max-w-full"
                         >
@@ -204,17 +206,30 @@ export function StampOverlay({
                       >
                         {item.label}
                       </span>
-                      {(item.dynamicText?.trim() || item.subtitleLine?.trim()) && (
+                      {item.subtitleLine?.trim() && (
                         <span
                           style={{
                             fontFamily: formatFontFamilyCss(item.subtitleFontFamily),
-                            fontSize: `${metaFontPx}px`,
+                            fontSize: `${subFontPx}px`,
                           }}
                           className="font-semibold leading-tight uppercase truncate max-w-full"
                         >
-                          {item.dynamicText?.trim() || item.subtitleLine?.trim()}
+                          {item.subtitleLine.trim()}
                         </span>
                       )}
+                      {formattedDynamicDate &&
+                        formattedDynamicDate.toUpperCase() !==
+                          (item.subtitleLine ?? '').trim().toUpperCase() && (
+                          <span
+                            style={{
+                              fontFamily: formatFontFamilyCss(item.subtitleFontFamily),
+                              fontSize: `${Math.max(6, subFontPx * 0.92)}px`,
+                            }}
+                            className="font-semibold leading-tight uppercase tabular-nums truncate max-w-full"
+                          >
+                            {formattedDynamicDate}
+                          </span>
+                        )}
                     </div>
                   </div>
                 );

@@ -1,4 +1,4 @@
-import { CheckCircle, Prohibit } from '@phosphor-icons/react';
+import { CheckCircle, Prohibit, Trash } from '@phosphor-icons/react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { StampPreviewBox } from './StampPreviewBox';
@@ -7,9 +7,10 @@ import { STAMP_SHAPE_LABELS, type StampTemplate } from '../types/stamp.types';
 export interface StampCardProps {
   stamp: StampTemplate;
   onRequestToggle: (stamp: StampTemplate) => void;
+  onRequestDelete: (stamp: StampTemplate) => void;
 }
 
-export function StampCard({ stamp, onRequestToggle }: StampCardProps) {
+export function StampCard({ stamp, onRequestToggle, onRequestDelete }: StampCardProps) {
   const fontSummary =
     stamp.nameFontFamily === stamp.organizationFontFamily &&
     stamp.nameFontFamily === stamp.subtitleFontFamily
@@ -47,6 +48,9 @@ export function StampCard({ stamp, onRequestToggle }: StampCardProps) {
           nameFontFamily={stamp.nameFontFamily}
           organizationFontFamily={stamp.organizationFontFamily}
           subtitleFontFamily={stamp.subtitleFontFamily}
+          nameFontSize={stamp.nameFontSize}
+          organizationFontSize={stamp.organizationFontSize}
+          subtitleFontSize={stamp.subtitleFontSize}
           compact
         />
 
@@ -76,7 +80,7 @@ export function StampCard({ stamp, onRequestToggle }: StampCardProps) {
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] text-on-surface-variant">Teks Dinamis</dt>
+            <dt className="text-[11px] text-on-surface-variant">Tanggal Dinamis</dt>
             <dd className="font-medium text-on-surface">
               {stamp.allowDynamicText ? 'Diizinkan' : 'Tetap'}
             </dd>
@@ -84,15 +88,15 @@ export function StampCard({ stamp, onRequestToggle }: StampCardProps) {
         </dl>
       </div>
 
-      <div className="flex items-center justify-end pt-1">
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
         {stamp.active ? (
           <Button
-            variant="danger"
+            variant="secondary"
             size="sm"
             onClick={() => onRequestToggle(stamp)}
             leftIcon={<Prohibit size={14} weight="bold" />}
           >
-            Nonaktifkan Cap
+            Nonaktifkan
           </Button>
         ) : (
           <Button
@@ -101,9 +105,18 @@ export function StampCard({ stamp, onRequestToggle }: StampCardProps) {
             onClick={() => onRequestToggle(stamp)}
             leftIcon={<CheckCircle size={14} weight="bold" />}
           >
-            Aktifkan Kembali
+            Aktifkan
           </Button>
         )}
+
+        <Button
+          variant="danger"
+          size="sm"
+          onClick={() => onRequestDelete(stamp)}
+          leftIcon={<Trash size={14} weight="bold" />}
+        >
+          Hapus
+        </Button>
       </div>
     </article>
   );

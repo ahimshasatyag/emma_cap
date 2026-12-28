@@ -15,7 +15,12 @@ import { Select } from '@/components/ui/Select';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useToast } from '@/hooks/useToast';
 import { cn } from '@/lib/cn';
-import { createStamp, fetchStamps, toggleStampActive } from '../api/stampsApi';
+import {
+  createStamp,
+  deleteStamp,
+  fetchStamps,
+  toggleStampActive,
+} from '../api/stampsApi';
 import { StampBuilderForm } from '../components/StampBuilderForm';
 import { StampCard } from '../components/StampCard';
 import { StampsSkeleton } from '../skeleton/StampsSkeleton';
@@ -31,6 +36,7 @@ export function StampsPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [toggleTarget, setToggleTarget] = useState<StampTemplate | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StampTemplate | null>(null);
   const debouncedSearch = useDebounce(search, 180);
 
   const { data: stamps = [], isLoading, isError, refetch } = useQuery({
@@ -41,15 +47,28 @@ export function StampsPage() {
   const createMutation = useMutation({
     mutationFn: createStamp,
     onSuccess: (created) => {
+      queryClient.setQueryData<StampTemplate[]>(['stamps'], (prev) => {
+        const list = prev ?? [];
+        return [created, ...list.filter((item) => item.id !== created.id)];
+      });
       void queryClient.invalidateQueries({ queryKey: ['stamps'] });
       void queryClient.invalidateQueries({ queryKey: ['users'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
       void queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
+      setSearch('');
+      setStatusFilter('ALL');
       setActiveTab('catalog');
       notify({
         tone: 'success',
         title: `Master cap ${created.code} berhasil disimpan`,
-        description: 'Cap kini tersedia untuk ditetapkan pada matriks izin staf.',
+        description: 'Cap kini tersedia pada daftar master cap dan matriks izin staf.',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'danger',
+        title: 'Gagal menyimpan master cap',
+        description: err instanceof Error ? err.message : 'Terjadi kesalahan saat menyimpan cap baru.',
       });
     },
   });
@@ -70,6 +89,32 @@ export function StampsPage() {
         description: updated.active
           ? 'Cap kembali muncul pada toolbox staf yang memiliki izin.'
           : 'Cap tidak dapat dipakai untuk dokumen baru, namun dokumen lama tetap valid.',
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) => deleteStamp(id, reason),
+    onSuccess: (deleted) => {
+      queryClient.setQueryData<StampTemplate[]>(['stamps'], (prev) =>
+        (prev ?? []).filter((item) => item.id !== deleted.id),
+      );
+      void queryClient.invalidateQueries({ queryKey: ['stamps'] });
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
+      setDeleteTarget(null);
+      notify({
+        tone: 'warning',
+        title: `Master cap ${deleted.code} telah dihapus`,
+        description: 'Master cap dihapus dari katalog dan izin staf, sementara dokumen lama tetap valid.',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'danger',
+        title: 'Gagal menghapus master cap',
+        description: err instanceof Error ? err.message : 'Terjadi kesalahan saat menghapus master cap.',
       });
     },
   });
@@ -222,6 +267,7 @@ export function StampsPage() {
                 key={stamp.id}
                 stamp={stamp}
                 onRequestToggle={(target) => setToggleTarget(target)}
+                onRequestDelete={(target) => setDeleteTarget(target)}
               />
             ))}
           </div>
@@ -252,6 +298,26 @@ export function StampsPage() {
           await toggleMutation.mutateAsync({
             id: toggleTarget.id,
             nextActive: !toggleTarget.active,
+            reason,
+          });
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        tone="danger"
+        title={`Hapus ${deleteTarget?.name ?? 'Master Cap'}?`}
+        description="Master cap ini akan dihapus permanen dari daftar dan dicabut dari izin seluruh staf. Dokumen yang sebelumnya sudah dibubuhi cap ini tetap berstatus VALID."
+        confirmLabel="Hapus Cap"
+        requireReason
+        reasonLabel="Alasan Penghapusan"
+        reasonPlaceholder="Contoh: Master cap duplikat atau tidak lagi digunakan organisasi"
+        loading={deleteMutation.isPending}
+        onConfirm={async (reason) => {
+          if (!deleteTarget) return;
+          await deleteMutation.mutateAsync({
+            id: deleteTarget.id,
             reason,
           });
         }}

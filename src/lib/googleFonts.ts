@@ -71,73 +71,99 @@ export async function fetchGoogleFontsCatalog(
   }
 
   const apiKey = getGoogleFontsApiKey();
-  if (!apiKey) {
-    const fallback: GoogleFontsCatalogResult = {
-      fonts: FALLBACK_GOOGLE_FONTS,
-      source: 'fallback',
-      error: 'VITE_GOOGLE_FONTS_API_KEY belum diisi. Menampilkan daftar font bawaan.',
-    };
-    return fallback;
-  }
+  const endpoints: Array<{ url: string; viaProxy: boolean }> = apiKey
+    ? [
+        {
+          url: `https://www.googleapis.com/webfonts/v1/webfonts?key=${encodeURIComponent(
+            apiKey,
+          )}&sort=popularity`,
+          viaProxy: false,
+        },
+        { url: '/api/google-fonts', viaProxy: true },
+      ]
+    : [{ url: '/api/google-fonts', viaProxy: true }];
 
-  try {
-    const endpoint = `https://www.googleapis.com/webfonts/v1/webfonts?key=${encodeURIComponent(
-      apiKey,
-    )}&sort=popularity`;
-    const response = await fetch(endpoint);
+  let lastErrorMessage =
+    'VITE_GOOGLE_FONTS_API_KEY belum diisi di Environment Variables Vercel. Menampilkan daftar font bawaan.';
 
-    if (!response.ok) {
-      let detail = `HTTP ${response.status}`;
-      try {
-        const body = (await response.json()) as { error?: { message?: string } };
-        if (body?.error?.message) detail = body.error.message;
-      } catch {
-        // Pertahankan kode status HTTP
-      }
-      throw new Error(detail);
-    }
-
-    const data = (await response.json()) as {
-      items?: Array<{ family?: string; category?: string; variants?: string[] }>;
-    };
-
-    const items = (data.items ?? [])
-      .filter((item): item is { family: string; category: GoogleFontCategory; variants?: string[] } =>
-        Boolean(item.family && item.category),
-      )
-      .map((item) => ({
-        family: item.family,
-        category: normalizeCategory(item.category),
-        variants: Array.isArray(item.variants) ? item.variants : ['regular'],
-      }));
-
-    if (items.length === 0) {
-      throw new Error('Katalog Google Fonts API mengembalikan daftar kosong.');
-    }
-
-    const result: GoogleFontsCatalogResult = {
-      fonts: items,
-      source: 'api',
-    };
-    memoryCatalog = result;
-
+  for (const target of endpoints) {
     try {
-      sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(result));
-    } catch {
-      // Abaikan jika quota sessionStorage penuh
-    }
+      const response = await fetch(target.url);
+      const contentType = response.headers.get('content-type') ?? '';
 
-    return result;
-  } catch (err) {
-    return {
-      fonts: FALLBACK_GOOGLE_FONTS,
-      source: 'fallback',
-      error:
+      if (!contentType.includes('application/json')) {
+        if (target.viaProxy && !apiKey) {
+          lastErrorMessage =
+            'VITE_GOOGLE_FONTS_API_KEY belum diisi (tambahkan di Environment Variables Vercel lalu redeploy). Menampilkan daftar font bawaan.';
+        }
+        continue;
+      }
+
+      if (!response.ok) {
+        let detail = `HTTP ${response.status}`;
+        try {
+          const body = (await response.json()) as {
+            error?: string | { message?: string };
+          };
+          if (typeof body?.error === 'string' && body.error.trim()) {
+            detail = body.error.trim();
+          } else if (
+            body?.error &&
+            typeof body.error === 'object' &&
+            body.error.message
+          ) {
+            detail = body.error.message;
+          }
+        } catch {
+          // Pertahankan kode status HTTP
+        }
+        throw new Error(detail);
+      }
+
+      const data = (await response.json()) as {
+        items?: Array<{ family?: string; category?: string; variants?: string[] }>;
+      };
+
+      const items = (data.items ?? [])
+        .filter((item): item is { family: string; category: GoogleFontCategory; variants?: string[] } =>
+          Boolean(item.family && item.category),
+        )
+        .map((item) => ({
+          family: item.family,
+          category: normalizeCategory(item.category),
+          variants: Array.isArray(item.variants) ? item.variants : ['regular'],
+        }));
+
+      if (items.length === 0) {
+        throw new Error('Katalog Google Fonts API mengembalikan daftar kosong.');
+      }
+
+      const result: GoogleFontsCatalogResult = {
+        fonts: items,
+        source: 'api',
+      };
+      memoryCatalog = result;
+
+      try {
+        sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(result));
+      } catch {
+        // Abaikan jika quota sessionStorage penuh
+      }
+
+      return result;
+    } catch (err) {
+      lastErrorMessage =
         err instanceof Error
           ? `Gagal memuat Google Fonts API (${err.message}). Menampilkan daftar font bawaan.`
-          : 'Gagal terhubung ke Google Fonts API. Menampilkan daftar font bawaan.',
-    };
+          : 'Gagal terhubung ke Google Fonts API. Menampilkan daftar font bawaan.';
+    }
   }
+
+  return {
+    fonts: FALLBACK_GOOGLE_FONTS,
+    source: 'fallback',
+    error: lastErrorMessage,
+  };
 }
 
 function normalizeCategory(raw: string): GoogleFontCategory {
