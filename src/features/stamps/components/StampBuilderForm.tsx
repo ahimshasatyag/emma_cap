@@ -316,29 +316,27 @@ export function StampBuilderForm({
           <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-elevation-1/60 px-3.5 py-3">
             <div className="min-w-0 space-y-0.5">
               <p className="text-sm font-medium text-on-surface">
-                Izinkan Tanggal Dinamis
+                Izinkan Tanggal Pembubuhan
               </p>
               <p className="text-xs leading-relaxed text-on-surface-variant">
-                Operator dapat menambahkan tanggal pembubuhan di bawah cap tanpa menghilangkan Teks Bawah Default.
+                Menambahkan tanggal pembubuhan di bawah cap.
               </p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={allowDynamicText}
-              aria-label="Izinkan tanggal dinamis pada cap"
+              aria-label="Izinkan tanggal pada cap"
               onClick={() => setAllowDynamicText((prev) => !prev)}
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                allowDynamicText
-                  ? 'border-primary bg-primary'
-                  : 'border-border bg-surface-variant'
-              }`}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${allowDynamicText
+                ? 'border-primary bg-primary'
+                : 'border-border bg-surface-variant'
+                }`}
             >
               <span
                 aria-hidden="true"
-                className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-150 ${
-                  allowDynamicText ? 'translate-x-5.5' : 'translate-x-0.5'
-                }`}
+                className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-150 ${allowDynamicText ? 'translate-x-5.5' : 'translate-x-0.5'
+                  }`}
               />
             </button>
           </div>

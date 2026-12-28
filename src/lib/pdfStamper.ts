@@ -1,6 +1,10 @@
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import type { StampPlacementItem } from '@/features/documents/types/document.types';
 import { formatStampDynamicDate } from '@/features/stamps/types/stamp.types';
+import {
+  DOCUMENT_TEMPLATE_CATEGORY_LABELS,
+  type DocumentTemplate,
+} from '@/features/templates/types/template.types';
 import { ensureGoogleFontReady, formatCanvasFontFamily } from '@/lib/googleFonts';
 
 function fitCanvasFontSize(
@@ -385,6 +389,91 @@ export async function createSampleOfficialPdfBytes(): Promise<Uint8Array> {
       color: rgb(0.2, 0.2, 0.2),
     },
   );
+
+  return pdfDoc.save();
+}
+
+/**
+ * Membuat lembar PDF A4 siap cap berdasarkan metadata dan jumlah halaman DocumentTemplate.
+ */
+export async function createTemplatePdfBytes(
+  template: DocumentTemplate,
+): Promise<Uint8Array> {
+  const pdfDoc = await PDFDocument.create();
+  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+  const pageWidth = template.pageWidth > 0 ? template.pageWidth : 595.28;
+  const pageHeight = template.pageHeight > 0 ? template.pageHeight : 841.89;
+  const totalPages = Math.max(
+    1,
+    ...template.slots.map((slot) => Math.max(1, Math.round(slot.pageNumber))),
+  );
+  const categoryLabel = DOCUMENT_TEMPLATE_CATEGORY_LABELS[template.category];
+  const todayLabel = new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'long',
+  }).format(new Date());
+
+  for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+    const page = pdfDoc.addPage([pageWidth, pageHeight]);
+
+    page.drawRectangle({
+      x: 56,
+      y: pageHeight - 92,
+      width: pageWidth - 112,
+      height: 3,
+      color: rgb(0.62, 0.043, 0.059),
+    });
+    page.drawRectangle({
+      x: 56,
+      y: pageHeight - 97,
+      width: pageWidth - 112,
+      height: 1,
+      color: rgb(0.369, 0.129, 0.161),
+    });
+
+    page.drawText(template.name.toUpperCase().slice(0, 60), {
+      x: 56,
+      y: pageHeight - 68,
+      size: 14,
+      font: fontBold,
+      color: rgb(0.24, 0.11, 0.125),
+    });
+
+    page.drawText(
+      `${categoryLabel} | Kode ${template.code} | Halaman ${pageNum} dari ${totalPages}`,
+      {
+        x: 56,
+        y: pageHeight - 84,
+        size: 9.5,
+        font: fontRegular,
+        color: rgb(0.35, 0.18, 0.2),
+      },
+    );
+
+    if (pageNum === 1) {
+      const infoLines = [
+        `Jenis Dokumen  : ${categoryLabel}`,
+        `Kode Template  : ${template.code}`,
+        `Tanggal Dibuat : ${todayLabel}`,
+        '',
+        template.description ||
+          'Lembar kerja A4 ini disiapkan sesuai tata letak posisi cap yang tersimpan pada template.',
+      ];
+
+      let cursorY = pageHeight - 134;
+      for (const line of infoLines) {
+        page.drawText(line.slice(0, 88), {
+          x: 56,
+          y: cursorY,
+          size: 10,
+          font: line.includes(':') ? fontBold : fontRegular,
+          color: rgb(0.2, 0.2, 0.2),
+        });
+        cursorY -= 18;
+      }
+    }
+  }
 
   return pdfDoc.save();
 }

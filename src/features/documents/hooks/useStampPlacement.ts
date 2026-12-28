@@ -7,6 +7,7 @@ import {
   type RectBox,
 } from '@/lib/coords';
 import type { StampTemplate } from '@/features/stamps/types/stamp.types';
+import type { DocumentTemplate } from '@/features/templates/types/template.types';
 import type { StampPlacementItem } from '../types/document.types';
 
 export function useStampPlacement(
@@ -151,6 +152,67 @@ export function useStampPlacement(
     setSelectedId(null);
   }, []);
 
+  const applyTemplate = useCallback(
+    (
+      template: DocumentTemplate,
+      permittedStamps: StampTemplate[],
+      pageCount: number,
+      dynamicText?: string,
+    ): { appliedCount: number; skippedCount: number } => {
+      const permittedById = new Map(permittedStamps.map((s) => [s.id, s]));
+      const safePageCount = Math.max(1, pageCount);
+      const scaleX = template.pageWidth > 0 ? pdfPageSize.width / template.pageWidth : 1;
+      const scaleY = template.pageHeight > 0 ? pdfPageSize.height / template.pageHeight : 1;
+
+      const nextItems: StampPlacementItem[] = [];
+      let skippedCount = 0;
+
+      template.slots.forEach((slot, idx) => {
+        const stamp = permittedById.get(slot.stampId);
+        if (!stamp) {
+          skippedCount += 1;
+          return;
+        }
+        const scaledRect = clampRectToBounds(
+          {
+            x: slot.pdfRect.x * scaleX,
+            y: slot.pdfRect.y * scaleY,
+            width: slot.pdfRect.width * scaleX,
+            height: slot.pdfRect.height * scaleY,
+          },
+          pdfPageSize,
+        );
+        nextItems.push({
+          id: `tpl-plc-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+          kind: 'stamp',
+          pageNumber: Math.max(1, Math.min(slot.pageNumber, safePageCount)),
+          stampId: stamp.id,
+          label: stamp.name,
+          dynamicText: stamp.allowDynamicText ? dynamicText?.trim() : undefined,
+          allowDynamicText: stamp.allowDynamicText,
+          inkColor: stamp.inkColor,
+          shape: stamp.shape,
+          nameFontFamily: stamp.nameFontFamily,
+          organizationFontFamily: stamp.organizationFontFamily,
+          subtitleFontFamily: stamp.subtitleFontFamily,
+          nameFontSize: stamp.nameFontSize,
+          organizationFontSize: stamp.organizationFontSize,
+          subtitleFontSize: stamp.subtitleFontSize,
+          organizationLine: stamp.organizationLine,
+          subtitleLine: stamp.subtitleLine,
+          pdfRect: scaledRect,
+          rotation: slot.rotation,
+          opacity: slot.opacity,
+        });
+      });
+
+      setPlacements(nextItems);
+      setSelectedId(nextItems[0]?.id ?? null);
+      return { appliedCount: nextItems.length, skippedCount };
+    },
+    [pdfPageSize],
+  );
+
   const getScreenRect = useCallback(
     (item: StampPlacementItem): RectBox =>
       pdfRectToScreenRect(item.pdfRect, canvasSize, pdfPageSize),
@@ -170,6 +232,7 @@ export function useStampPlacement(
     updateItemProps,
     removePlacement,
     clearPlacements,
+    applyTemplate,
     getScreenRect,
   };
 }

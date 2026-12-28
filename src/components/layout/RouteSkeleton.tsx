@@ -6,6 +6,7 @@ import { DocumentsListSkeleton } from '@/features/documents/skeleton/DocumentsLi
 import { DocumentVerificationDetailSkeleton } from '@/features/documents/skeleton/DocumentVerificationDetailSkeleton';
 import { PdfWorkspaceSkeleton } from '@/features/documents/skeleton/PdfWorkspaceSkeleton';
 import { StampsSkeleton } from '@/features/stamps/skeleton/StampsSkeleton';
+import { DocumentTemplatesSkeleton } from '@/features/templates/skeleton/DocumentTemplatesSkeleton';
 import { UsersSkeleton } from '@/features/users/skeleton/UsersSkeleton';
 import { VerifySkeleton } from '@/features/verify/skeleton/VerifySkeleton';
 
@@ -75,6 +76,25 @@ export function RouteSkeleton({ pathname }: RouteSkeletonProps) {
           </div>
         </div>
         <DocumentVerificationDetailSkeleton />
+      </Card>
+    );
+  }
+
+  /* Template Dokumen */
+  if (pathname === '/templates') {
+    return (
+      <Card padding="none" className="overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 pt-5 pb-3 sm:px-6">
+          <Skeleton className="h-8 w-56 max-w-full" />
+          <Skeleton className="h-10 w-40 rounded-lg shrink-0" />
+        </div>
+
+        <div className="px-5 py-3 sm:px-6 grid grid-cols-1 sm:grid-cols-[1fr_210px] gap-3">
+          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
+
+        <DocumentTemplatesSkeleton cards={3} />
       </Card>
     );
   }

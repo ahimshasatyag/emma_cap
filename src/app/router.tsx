@@ -9,6 +9,7 @@ import { DocumentsListPage } from '@/features/documents/pages/DocumentsListPage'
 import { NewDocumentPage } from '@/features/documents/pages/NewDocumentPage';
 import { DocumentVerificationDetailPage } from '@/features/documents/pages/DocumentVerificationDetailPage';
 import { StampsPage } from '@/features/stamps/pages/StampsPage';
+import { DocumentTemplatesPage } from '@/features/templates/pages/DocumentTemplatesPage';
 import { UsersPage } from '@/features/users/pages/UsersPage';
 import { AuditLogsPage } from '@/features/audit-logs/pages/AuditLogsPage';
 import { VerifyPage } from '@/features/verify/pages/VerifyPage';
@@ -120,6 +121,14 @@ export function AppRouter() {
             element={
               <RoleGuard allowedRoles={['OWNER', 'OPERATOR']}>
                 <DocumentVerificationDetailPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="/templates"
+            element={
+              <RoleGuard allowedRoles={['OWNER', 'OPERATOR']}>
+                <DocumentTemplatesPage />
               </RoleGuard>
             }
           />

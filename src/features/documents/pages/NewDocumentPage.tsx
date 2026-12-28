@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -20,8 +20,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/Dialog';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { fetchStamps } from '@/features/stamps/api/stampsApi';
+import {
+  createDocumentTemplate,
+  fetchDocumentTemplates,
+} from '@/features/templates/api/templatesApi';
+import {
+  DOCUMENT_TEMPLATE_CATEGORY_LABELS,
+  type DocumentTemplate,
+  type DocumentTemplateCategory,
+} from '@/features/templates/types/template.types';
 import { useNavigationGuard } from '@/hooks/useNavigationGuard';
 import { useToast } from '@/hooks/useToast';
 import type { PageDimensions } from '@/lib/coords';
@@ -45,6 +56,8 @@ export function NewDocumentPage() {
   const { notify } = useToast();
   const { setNavigationGuard } = useNavigationGuard();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const templateParamId = searchParams.get('templateId');
 
   const [uploadedFile, setUploadedFile] = useState<{
     name: string;
@@ -55,15 +68,31 @@ export function NewDocumentPage() {
   const [canvasSize, setCanvasSize] = useState<PageDimensions>({ width: 0, height: 0 });
   const [finalizeOpen, setFinalizeOpen] = useState(false);
   const [finalizedRecord, setFinalizedRecord] = useState<StampedDocumentRecord | null>(null);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
+  const [templateName, setTemplateName] = useState('');
+  const [templateCategory, setTemplateCategory] = useState<DocumentTemplateCategory>('SURAT_JALAN');
+  const [templateDesc, setTemplateDesc] = useState('');
+  const [templateError, setTemplateError] = useState('');
   const [pendingLeaveAction, setPendingLeaveAction] = useState<{
     kind: 'replace-pdf' | 'navigate';
     proceed: () => void;
   } | null>(null);
+  const autoAppliedFileRef = useRef<Uint8Array | null>(null);
 
   const { data: allStamps = [] } = useQuery({
     queryKey: ['stamps'],
     queryFn: fetchStamps,
   });
+
+  const { data: templates = [] } = useQuery({
+    queryKey: ['document-templates'],
+    queryFn: fetchDocumentTemplates,
+  });
+
+  const selectedTemplate = useMemo(
+    () => templates.find((tpl) => tpl.id === templateParamId) ?? null,
+    [templates, templateParamId],
+  );
 
   const permittedStamps = useMemo(() => {
     if (!user) return [];
@@ -126,15 +155,125 @@ export function NewDocumentPage() {
   const handleResetWorkspace = useCallback(() => {
     setUploadedFile(null);
     setFinalizedRecord(null);
+    autoAppliedFileRef.current = null;
     placementState.clearPlacements();
   }, [placementState]);
 
-  const hasUnsavedPlacements = Boolean(
-    uploadedFile && !finalizedRecord && placementState.placements.length >= 1,
+  const handleApplyTemplate = useCallback(
+    (template: DocumentTemplate, dynamicText?: string) => {
+      setSearchParams({ templateId: template.id }, { replace: true });
+      if (template.slots.length === 0) {
+        notify({
+          tone: 'info',
+          title: `Template "${template.name}" dibuka`,
+          description: 'Silakan tempatkan cap pada kanvas lalu simpan posisi bila ingin dijadikan tata letak rutin.',
+        });
+        return;
+      }
+
+      const todayIso = dynamicText ?? new Date().toISOString().slice(0, 10);
+      const result = placementState.applyTemplate(
+        template,
+        permittedStamps,
+        pageCount || 1,
+        todayIso,
+      );
+      if (result.appliedCount > 0) {
+        notify({
+          tone: result.skippedCount > 0 ? 'warning' : 'success',
+          title: `Template "${template.name}" diterapkan`,
+          description:
+            result.skippedCount > 0
+              ? `${result.appliedCount} cap dipasang otomatis (${result.skippedCount} cap dilewati karena tidak aktif atau tidak diizinkan).`
+              : `${result.appliedCount} posisi cap langsung ditempatkan sesuai tata letak tersimpan.`,
+        });
+      } else {
+        notify({
+          tone: 'warning',
+          title: 'Tidak ada cap template yang dapat diterapkan',
+          description: 'Master cap pada template ini tidak aktif atau belum diizinkan untuk akun Anda.',
+        });
+      }
+    },
+    [notify, pageCount, permittedStamps, placementState, setSearchParams],
   );
 
+  // Terapkan template secara otomatis begitu PDF selesai dimuat jika datang dari menu Template Dokumen
   useEffect(() => {
-    if (!hasUnsavedPlacements) {
+    if (
+      !uploadedFile ||
+      !pdfDoc ||
+      !selectedTemplate ||
+      permittedStamps.length === 0 ||
+      autoAppliedFileRef.current === uploadedFile.bytes
+    ) {
+      return;
+    }
+    autoAppliedFileRef.current = uploadedFile.bytes;
+    const timer = window.setTimeout(() => {
+      handleApplyTemplate(selectedTemplate);
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [uploadedFile, pdfDoc, selectedTemplate, permittedStamps.length, handleApplyTemplate]);
+
+  const saveTemplateMutation = useMutation({
+    mutationFn: createDocumentTemplate,
+    onSuccess: (created) => {
+      void queryClient.invalidateQueries({ queryKey: ['document-templates'] });
+      void queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
+      setSearchParams({ templateId: created.id }, { replace: true });
+      setSaveTemplateOpen(false);
+      setTemplateName('');
+      setTemplateDesc('');
+      setTemplateError('');
+      notify({
+        tone: 'success',
+        title: `Template "${created.name}" berhasil disimpan`,
+        description: 'Tata letak posisi cap kini tersedia di menu Template Dokumen.',
+      });
+    },
+    onError: (err) => {
+      setTemplateError(
+        err instanceof Error ? err.message : 'Gagal menyimpan template dokumen.',
+      );
+    },
+  });
+
+  const handleSaveCurrentLayout = async (event: FormEvent) => {
+    event.preventDefault();
+    if (templateName.trim().length < 3) {
+      setTemplateError('Nama template minimal 3 karakter.');
+      return;
+    }
+    const stampSlots = placementState.placements
+      .filter((item) => item.kind === 'stamp' && item.stampId)
+      .map((item) => ({
+        id: `slot-${item.id}`,
+        stampId: item.stampId as string,
+        pageNumber: item.pageNumber,
+        pdfRect: item.pdfRect,
+        rotation: item.rotation,
+        opacity: item.opacity,
+      }));
+    if (stampSlots.length === 0) {
+      setTemplateError('Minimal 1 elemen cap diperlukan untuk menyimpan template.');
+      return;
+    }
+    setTemplateError('');
+    await saveTemplateMutation.mutateAsync({
+      name: templateName.trim(),
+      category: templateCategory,
+      description: templateDesc.trim(),
+      pageWidth: pageDimensions.width,
+      pageHeight: pageDimensions.height,
+      slots: stampSlots,
+    });
+  };
+
+  const hasActiveDocument = Boolean(uploadedFile && !finalizedRecord);
+
+  useEffect(() => {
+    if (!hasActiveDocument) {
       setNavigationGuard(null);
       return;
     }
@@ -154,10 +293,10 @@ export function NewDocumentPage() {
       setNavigationGuard(null);
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
-  }, [hasUnsavedPlacements, setNavigationGuard]);
+  }, [hasActiveDocument, setNavigationGuard]);
 
   const handleRequestReplacePdf = () => {
-    if (hasUnsavedPlacements) {
+    if (hasActiveDocument) {
       setPendingLeaveAction({
         kind: 'replace-pdf',
         proceed: handleResetWorkspace,
@@ -247,8 +386,18 @@ export function NewDocumentPage() {
           <div className="p-6">
             <FileDropzone
               embedded
+              templates={templates}
+              stamps={allStamps}
+              selectedTemplate={selectedTemplate}
+              onSelectTemplate={(template) => {
+                setSearchParams(
+                  template ? { templateId: template.id } : {},
+                  { replace: true },
+                );
+              }}
               onFileAccepted={(file) => {
                 placementState.clearPlacements();
+                autoAppliedFileRef.current = null;
                 setUploadedFile(file);
               }}
             />
@@ -348,9 +497,18 @@ export function NewDocumentPage() {
 
           <StampToolbox
             permittedStamps={permittedStamps}
+            templates={templates}
+            activeTemplateId={selectedTemplate?.id ?? null}
             selectedPlacement={placementState.selectedPlacement}
             totalPlacements={placementState.placements.length}
             onAddStamp={placementState.addStamp}
+            onApplyTemplate={handleApplyTemplate}
+            onOpenSaveTemplate={() => {
+              setTemplateName(defaultDocTitle);
+              setTemplateDesc('');
+              setTemplateError('');
+              setSaveTemplateOpen(true);
+            }}
             onUpdatePdfRect={placementState.updatePdfRect}
             onUpdateProps={placementState.updateItemProps}
             onRemovePlacement={placementState.removePlacement}
@@ -379,6 +537,80 @@ export function NewDocumentPage() {
       />
 
       <Dialog
+        open={saveTemplateOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setSaveTemplateOpen(false);
+            setTemplateError('');
+          }
+        }}
+      >
+        <DialogContent from="top" showCloseButton className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Simpan Posisi sebagai Template</DialogTitle>
+            <DialogDescription>
+              Simpan tata letak {placementState.placements.length} posisi cap saat ini agar dapat langsung dipakai ulang pada dokumen rutin serupa.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form id="save-layout-template-form" onSubmit={handleSaveCurrentLayout} className="space-y-3.5">
+            {templateError && (
+              <p
+                role="alert"
+                className="rounded-lg border border-danger bg-danger-container px-3 py-2 text-xs font-medium text-on-danger-container"
+              >
+                {templateError}
+              </p>
+            )}
+            <Input
+              label="Nama Template"
+              required
+              value={templateName}
+              onChange={(event) => setTemplateName(event.target.value)}
+              placeholder="Contoh: Surat Jalan Pengiriman"
+            />
+            <Select
+              label="Jenis Dokumen"
+              value={templateCategory}
+              onChange={(event) =>
+                setTemplateCategory(event.target.value as DocumentTemplateCategory)
+              }
+              options={Object.entries(DOCUMENT_TEMPLATE_CATEGORY_LABELS).map(([val, lbl]) => ({
+                value: val,
+                label: lbl,
+              }))}
+            />
+            <Input
+              label="Catatan Singkat (Opsional)"
+              value={templateDesc}
+              onChange={(event) => setTemplateDesc(event.target.value)}
+              placeholder="Contoh: Cap resmi di kolom tanda tangan kanan bawah"
+            />
+          </form>
+
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setSaveTemplateOpen(false)}
+              disabled={saveTemplateMutation.isPending}
+            >
+              Batal
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              type="submit"
+              form="save-layout-template-form"
+              loading={saveTemplateMutation.isPending}
+            >
+              Simpan Template
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
         open={Boolean(pendingLeaveAction)}
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setPendingLeaveAction(null);
@@ -392,12 +624,23 @@ export function NewDocumentPage() {
                 : 'Tinggalkan Workspace?'}
             </DialogTitle>
             <DialogDescription>
-              Anda sudah menempatkan{' '}
-              <span className="font-mono font-semibold text-on-surface tabular-nums">
-                {placementState.placements.length}
-              </span>{' '}
-              elemen cap pada <span className="font-medium text-on-surface">{uploadedFile.name}</span>{' '}
-              yang belum difinalisasi. Jika dilanjutkan, seluruh posisi cap yang belum disimpan akan hilang.
+              {placementState.placements.length > 0 ? (
+                <>
+                  Anda sudah menempatkan{' '}
+                  <span className="font-mono font-semibold text-on-surface tabular-nums">
+                    {placementState.placements.length}
+                  </span>{' '}
+                  elemen cap pada{' '}
+                  <span className="font-medium text-on-surface">{uploadedFile.name}</span>{' '}
+                  yang belum difinalisasi. Jika dilanjutkan, seluruh posisi cap yang belum disimpan akan hilang.
+                </>
+              ) : (
+                <>
+                  Dokumen{' '}
+                  <span className="font-medium text-on-surface">{uploadedFile.name}</span>{' '}
+                  sedang terbuka di workspace dan belum difinalisasi. Jika dilanjutkan, berkas yang sudah dipilih akan ditutup dari workspace.
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

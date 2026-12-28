@@ -98,10 +98,13 @@ export function DialogContent({
       const popup = popupRef.current;
       if (!popup) return;
       if (document.activeElement && popup.contains(document.activeElement)) return;
-      const focusable = popup.querySelector<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      const primaryField = popup.querySelector<HTMLElement>(
+        'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])',
       );
-      (focusable ?? popup).focus();
+      const fallbackFocusable = popup.querySelector<HTMLElement>(
+        'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      );
+      (primaryField ?? fallbackFocusable ?? popup).focus();
     }, 10);
 
     const handleKeyDown = (event: KeyboardEvent) => {

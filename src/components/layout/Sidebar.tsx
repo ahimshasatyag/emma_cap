@@ -4,8 +4,8 @@ import {
   CaretLeft,
   CaretRight,
   ClockCounterClockwise,
-  FilePlus,
   Files,
+  Layout,
   MagnifyingGlass,
   Moon,
   SealCheck,
@@ -60,12 +60,14 @@ const NAV_GROUPS: NavGroup[] = [
         roles: ['OWNER', 'OPERATOR'],
         end: true,
         matchActive: (pathname) =>
-          pathname === '/documents' || pathname.startsWith('/documents/verify'),
+          pathname === '/documents' ||
+          pathname === '/documents/new' ||
+          pathname.startsWith('/documents/verify'),
       },
       {
-        to: '/documents/new',
-        label: 'Bubuhkan Cap',
-        icon: <FilePlus size={19} weight="regular" />,
+        to: '/templates',
+        label: 'Template Dokumen',
+        icon: <Layout size={19} weight="regular" />,
         roles: ['OWNER', 'OPERATOR'],
       },
       {
@@ -626,7 +628,7 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="hidden lg:block shrink-0 p-3 pr-1.5">
+      <aside className="relative z-30 hidden lg:block shrink-0 p-3 pr-1.5">
         <div className="sticky top-3 h-[calc(100vh-1.5rem)]">{renderPanel(false)}</div>
       </aside>
 

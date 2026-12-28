@@ -5,15 +5,18 @@ import {
   type StampTemplate,
 } from '@/features/stamps/types/stamp.types';
 import type { StampedDocumentRecord } from '@/features/documents/types/document.types';
+import type { DocumentTemplate } from '@/features/templates/types/template.types';
 import type { ManagedUser } from '@/features/users/types/user.types';
 import type { AuditAction, AuditLogEntry } from '@/features/audit-logs/types/audit.types';
 
 const STORAGE_KEY = 'emma_cap_local_state_v1';
 let memoryPdfCache = new Map<string, string>();
+let memoryTemplatePdfCache = new Map<string, string>();
 let memoryFallbackState: LocalDbState | null = null;
 
 export interface LocalDbState {
   stamps: StampTemplate[];
+  templates: DocumentTemplate[];
   users: ManagedUser[];
   documents: StampedDocumentRecord[];
   auditLogs: AuditLogEntry[];
@@ -80,6 +83,83 @@ const INITIAL_STAMPS: StampTemplate[] = [
   },
 ];
 
+const INITIAL_TEMPLATES: DocumentTemplate[] = [
+  {
+    id: 'tpl-surat-jalan-01',
+    code: 'TPL-SJ-01',
+    name: 'Surat Jalan Pengiriman',
+    category: 'SURAT_JALAN',
+    description: 'Posisi cap resmi di area tanda tangan kanan bawah lembar pengiriman barang.',
+    pageWidth: 595.28,
+    pageHeight: 841.89,
+    slots: [
+      {
+        id: 'slot-sj-1',
+        stampId: 'stp-resmi-01',
+        pageNumber: 1,
+        pdfRect: { x: 406, y: 122, width: 124, height: 124 },
+        rotation: -4,
+        opacity: 0.9,
+      },
+    ],
+    createdByName: 'Pemilik Organisasi',
+    createdAt: '2026-01-02T08:00:00.000Z',
+    updatedAt: '2026-01-02T08:00:00.000Z',
+  },
+  {
+    id: 'tpl-faktur-pajak-02',
+    code: 'TPL-FP-02',
+    name: 'Faktur Pajak & Pelunasan',
+    category: 'FAKTUR_PAJAK',
+    description: 'Cap verifikasi keuangan pada kolom total tagihan bagian kanan bawah halaman 1.',
+    pageWidth: 595.28,
+    pageHeight: 841.89,
+    slots: [
+      {
+        id: 'slot-fp-1',
+        stampId: 'stp-keuangan-02',
+        pageNumber: 1,
+        pdfRect: { x: 374, y: 152, width: 158, height: 76 },
+        rotation: -6,
+        opacity: 0.9,
+      },
+    ],
+    createdByName: 'Pemilik Organisasi',
+    createdAt: '2026-01-02T08:10:00.000Z',
+    updatedAt: '2026-01-02T08:10:00.000Z',
+  },
+  {
+    id: 'tpl-surat-keterangan-03',
+    code: 'TPL-SK-03',
+    name: 'Surat Keterangan Resmi',
+    category: 'SURAT_KETERANGAN',
+    description: 'Kombinasi cap organisasi kanan bawah dan cap arsip kiri bawah untuk lembar pengesahan.',
+    pageWidth: 595.28,
+    pageHeight: 841.89,
+    slots: [
+      {
+        id: 'slot-sk-1',
+        stampId: 'stp-resmi-01',
+        pageNumber: 1,
+        pdfRect: { x: 404, y: 126, width: 124, height: 124 },
+        rotation: 0,
+        opacity: 0.9,
+      },
+      {
+        id: 'slot-sk-2',
+        stampId: 'stp-arsip-03',
+        pageNumber: 1,
+        pdfRect: { x: 64, y: 140, width: 158, height: 92 },
+        rotation: 0,
+        opacity: 0.85,
+      },
+    ],
+    createdByName: 'Pemilik Organisasi',
+    createdAt: '2026-01-02T08:20:00.000Z',
+    updatedAt: '2026-01-02T08:20:00.000Z',
+  },
+];
+
 const INITIAL_USERS: ManagedUser[] = [
   {
     id: 'usr-owner-01',
@@ -104,6 +184,7 @@ const INITIAL_USERS: ManagedUser[] = [
 function createDefaultState(): LocalDbState {
   return {
     stamps: INITIAL_STAMPS,
+    templates: INITIAL_TEMPLATES,
     users: INITIAL_USERS,
     documents: [],
     auditLogs: [],
@@ -161,6 +242,12 @@ export function readLocalDb(): LocalDbState {
             };
           })
           : INITIAL_STAMPS,
+      templates: Array.isArray(parsed.templates)
+        ? parsed.templates.map((tpl) => ({
+            ...tpl,
+            basePdfBase64: tpl.basePdfBase64 ?? memoryTemplatePdfCache.get(tpl.id),
+          }))
+        : INITIAL_TEMPLATES,
       users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : INITIAL_USERS,
       documents: hydratedDocuments,
       auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
@@ -179,6 +266,12 @@ export function writeLocalDb(state: LocalDbState): void {
       memoryPdfCache.set(doc.id, doc.localPdfBase64);
     }
   }
+  memoryTemplatePdfCache = new Map();
+  for (const tpl of state.templates) {
+    if (tpl.basePdfBase64) {
+      memoryTemplatePdfCache.set(tpl.id, tpl.basePdfBase64);
+    }
+  }
 
   const attempts: LocalDbState[] = [
     state,
@@ -195,6 +288,12 @@ export function writeLocalDb(state: LocalDbState): void {
     {
       ...state,
       documents: state.documents.map((doc) => ({ ...doc, localPdfBase64: undefined })),
+      templates: state.templates.map((tpl) => ({ ...tpl, basePdfBase64: undefined })),
+    },
+    {
+      ...state,
+      documents: state.documents.map((doc) => ({ ...doc, localPdfBase64: undefined })),
+      templates: state.templates.map((tpl) => ({ ...tpl, basePdfBase64: undefined })),
       auditLogs: state.auditLogs.slice(0, 200),
     },
   ];

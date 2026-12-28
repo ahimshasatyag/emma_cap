@@ -9,6 +9,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/': 'Dashboard',
   '/documents': 'Riwayat Dokumen Bercap',
   '/documents/new': 'Workspace Pembubuhan Cap',
+  '/templates': 'Template Dokumen',
   '/verify-document': 'Verifikasi Dokumen',
   '/stamps': 'Master Cap Organisasi',
   '/users': 'Manajemen Akun & Izin Cap',
