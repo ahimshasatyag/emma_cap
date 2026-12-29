@@ -145,17 +145,11 @@ export function DocumentsListPage() {
             }
             description={
               documents.length === 0
-                ? 'Unggah dokumen PDF atau buat PDF contoh di workspace pembubuhan cap untuk menerbitkan dokumen resmi pertama Anda.'
+                ? 'Klik Bubuhkan Cap Baru untuk mengunggah dokumen PDF atau menggunakan template dokumen resmi pertama Anda.'
                 : 'Ubah kata kunci pencarian atau pilih status "Semua Status" untuk menampilkan dokumen lain.'
             }
             action={
-              documents.length === 0 ? (
-                <Link to="/documents/new">
-                  <Button variant="primary" leftIcon={<FilePlus size={16} weight="bold" />}>
-                    Buka Workspace Pembubuhan Cap
-                  </Button>
-                </Link>
-              ) : (
+              documents.length === 0 ? undefined : (
                 <Button
                   variant="secondary"
                   onClick={() => {
