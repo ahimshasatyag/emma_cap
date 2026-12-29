@@ -4,10 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowSquareOut,
-  Check,
   DownloadSimple,
   Eye,
-  LinkSimple,
   Prohibit,
 } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
@@ -33,7 +31,6 @@ export function DocumentVerificationDetailPage() {
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const [copiedLink, setCopiedLink] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -90,26 +87,6 @@ export function DocumentVerificationDetailPage() {
       });
     },
   });
-
-  const handleCopyPublicLink = async () => {
-    if (!record?.verifyToken) return;
-    const publicUrl = `${window.location.origin}/verify/${record.verifyToken}`;
-    try {
-      await navigator.clipboard.writeText(publicUrl);
-      setCopiedLink(true);
-      notify({
-        tone: 'info',
-        title: 'Tautan verifikasi publik disalin',
-        description: publicUrl,
-      });
-      window.setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      notify({
-        tone: 'warning',
-        title: 'Gagal menyalin tautan ke clipboard',
-      });
-    }
-  };
 
   const handleDownload = () => {
     if (!matchedDocument) return;
@@ -208,21 +185,6 @@ export function DocumentVerificationDetailPage() {
                 leftIcon={<Eye size={15} weight="bold" aria-hidden="true" />}
               >
                 Lihat Dokumen
-              </Button>
-
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void handleCopyPublicLink()}
-                leftIcon={
-                  copiedLink ? (
-                    <Check size={15} weight="bold" aria-hidden="true" />
-                  ) : (
-                    <LinkSimple size={15} weight="regular" aria-hidden="true" />
-                  )
-                }
-              >
-                {copiedLink ? 'Tautan Tersalin' : 'Salin Tautan QR'}
               </Button>
 
               {user?.role === 'OWNER' &&

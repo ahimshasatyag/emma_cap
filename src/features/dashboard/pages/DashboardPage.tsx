@@ -118,7 +118,7 @@ export function DashboardPage() {
                 to="/documents"
                 className="flex min-h-10 items-center justify-between rounded-lg border border-border px-3.5 py-2 text-sm font-medium text-on-surface hover:bg-elevation-2 transition-colors"
               >
-                <span>Riwayat Dokumen Bercap</span>
+                <span>Dokumen Bercap</span>
                 <span className="text-xs font-mono text-on-surface-variant">
                   {data.validDocumentsCount + data.revokedDocumentsCount} berkas
                 </span>

@@ -412,13 +412,33 @@
   animation: emma-dialog-in-right 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes emma-morph-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.1) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.morph-check-pop {
+  animation: emma-morph-check-pop 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toast-progress-bar,
   .dialog-overlay-enter,
   .dialog-content-enter-top,
   .dialog-content-enter-bottom,
   .dialog-content-enter-left,
-  .dialog-content-enter-right {
+  .dialog-content-enter-right,
+  .morph-check-pop {
     animation: none;
   }
 }

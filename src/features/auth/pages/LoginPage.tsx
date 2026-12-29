@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import logoSmUrl from '@/assets/logo-sm.png';
 import { Card } from '@/components/ui/Card';
-import { LoginForm } from '../components/LoginForm';
+import { LoginForm, type LoginSubmitStage } from '../components/LoginForm';
 import { useAuth } from '../hooks/useAuth';
 import type { LoginPayload } from '../types/auth.types';
 
@@ -10,15 +10,25 @@ export function LoginPage() {
   const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStage, setSubmitStage] = useState<LoginSubmitStage>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const isMorphingRef = useRef(false);
+  const navTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     document.title = 'Masuk Akun | EMMA CAP';
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated && user) {
+    return () => {
+      if (navTimerRef.current !== null) {
+        window.clearTimeout(navTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && user && !isMorphingRef.current) {
       const target = user.role === 'OWNER' ? '/' : '/documents';
       navigate(target, { replace: true });
     }
@@ -26,7 +36,9 @@ export function LoginPage() {
 
   const handleLogin = async (payload: LoginPayload) => {
     setErrorMessage(null);
-    setIsSubmitting(true);
+    isMorphingRef.current = true;
+    setSubmitStage('submitting');
+
     try {
       const signedUser = await login(payload);
       const fromState = location.state as { from?: string } | null;
@@ -35,11 +47,28 @@ export function LoginPage() {
         fromState?.from && !(signedUser.role === 'OPERATOR' && fromState.from === '/')
           ? fromState.from
           : fallback;
-      navigate(destination, { replace: true });
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (!prefersReducedMotion) {
+        await new Promise<void>((resolve) => {
+          navTimerRef.current = window.setTimeout(resolve, 240);
+        });
+      }
+
+      setSubmitStage('success');
+      navTimerRef.current = window.setTimeout(
+        () => {
+          navigate(destination, { replace: true });
+        },
+        prefersReducedMotion ? 160 : 620,
+      );
     } catch (err) {
+      isMorphingRef.current = false;
+      setSubmitStage('idle');
       setErrorMessage(err instanceof Error ? err.message : 'Gagal masuk ke sistem.');
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -69,7 +98,7 @@ export function LoginPage() {
           <Card padding="lg" className="rounded-2xl shadow-sm">
             <LoginForm
               onSubmit={handleLogin}
-              isSubmitting={isSubmitting}
+              submitStage={submitStage}
               serverError={errorMessage}
             />
           </Card>

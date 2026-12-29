@@ -132,7 +132,7 @@ export function DocumentTable({
       columns={columns}
       rows={documents}
       getRowKey={(doc) => doc.id}
-      caption="Daftar riwayat dokumen bercap"
+      caption="Daftar dokumen bercap"
       embedded={embedded}
     />
   );

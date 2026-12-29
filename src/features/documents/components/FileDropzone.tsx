@@ -34,6 +34,7 @@ export interface FileDropzoneProps {
   templates?: DocumentTemplate[];
   stamps?: StampTemplate[];
   selectedTemplate?: DocumentTemplate | null;
+  canManageTemplates?: boolean;
   onSelectTemplate?: (template: DocumentTemplate | null) => void;
   embedded?: boolean;
 }
@@ -94,6 +95,7 @@ export function FileDropzone({
   templates = [],
   stamps = [],
   selectedTemplate = null,
+  canManageTemplates = false,
   onSelectTemplate,
   embedded = false,
 }: FileDropzoneProps) {
@@ -358,18 +360,22 @@ export function FileDropzone({
                     Belum ada template dokumen tersimpan
                   </p>
                   <p className="text-xs text-on-surface-variant leading-relaxed">
-                    Buat tata letak cap rutin terlebih dahulu di halaman Template Dokumen agar dapat langsung dipilih di sini.
+                    {canManageTemplates
+                      ? 'Unggah dokumen rutin terlebih dahulu di halaman Template Dokumen agar dapat langsung dipilih di sini.'
+                      : 'Belum ada template dokumen yang disiapkan oleh Owner.'}
                   </p>
-                  <div>
-                    <Link
-                      to="/templates"
-                      onClick={() => setTemplateDialogOpen(false)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-on-surface hover:bg-elevation-2 transition-colors"
-                    >
-                      <Layout size={14} weight="regular" aria-hidden="true" />
-                      <span>Buka Template Dokumen</span>
-                    </Link>
-                  </div>
+                  {canManageTemplates && (
+                    <div>
+                      <Link
+                        to="/templates"
+                        onClick={() => setTemplateDialogOpen(false)}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-on-surface hover:bg-elevation-2 transition-colors"
+                      >
+                        <Layout size={14} weight="regular" aria-hidden="true" />
+                        <span>Buka Template Dokumen</span>
+                      </Link>
+                    </div>
+                  )}
                 </div>
               ) : filteredTemplates.length === 0 ? (
                 <p className="rounded-xl border border-border bg-elevation-1/50 px-4 py-6 text-center text-xs text-on-surface-variant">

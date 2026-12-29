@@ -7,7 +7,7 @@ export interface DocumentsListSkeletonProps {
 export function DocumentsListSkeleton({ rows = 5 }: DocumentsListSkeletonProps) {
   return (
     <div role="status" aria-live="polite" className="w-full">
-      <span className="sr-only">Memuat riwayat dokumen bercap...</span>
+      <span className="sr-only">Memuat dokumen bercap...</span>
 
       <div className="border-b border-border bg-elevation-1 px-4 py-3 grid grid-cols-12 gap-4">
         <Skeleton className="h-3.5 col-span-3" />

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PDFDocument } from 'pdf-lib';
 import {
   ArrowRight,
+  Copy,
   FileArrowUp,
   FilePdf,
   Layout,
@@ -32,6 +33,7 @@ import { uint8ArrayToBase64 } from '@/lib/pdfStamper';
 import {
   createDocumentTemplate,
   deleteDocumentTemplate,
+  duplicateDocumentTemplate,
   fetchDocumentTemplates,
 } from '../api/templatesApi';
 import { TemplatePagePreview } from '../components/TemplatePagePreview';
@@ -128,6 +130,30 @@ export function DocumentTemplatesPage() {
       notify({
         tone: 'danger',
         title: 'Gagal menghapus template dokumen',
+        description: err instanceof Error ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    },
+  });
+
+  const duplicateMutation = useMutation({
+    mutationFn: duplicateDocumentTemplate,
+    onSuccess: (duplicated) => {
+      queryClient.setQueryData<DocumentTemplate[]>(['document-templates'], (prev) => [
+        duplicated,
+        ...(prev ?? []).filter((item) => item.id !== duplicated.id),
+      ]);
+      void queryClient.invalidateQueries({ queryKey: ['document-templates'] });
+      void queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
+      notify({
+        tone: 'success',
+        title: `Template "${duplicated.name}" berhasil diduplikasi`,
+        description: `Kode baru ${duplicated.code} siap digunakan dengan ${duplicated.slots.length} posisi cap.`,
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'danger',
+        title: 'Gagal menduplikasi template dokumen',
         description: err instanceof Error ? err.message : 'Terjadi kesalahan sistem.',
       });
     },
@@ -411,10 +437,22 @@ export function DocumentTemplatesPage() {
                     Gunakan Template
                   </Button>
                   <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={duplicateMutation.isPending}
+                    onClick={() => duplicateMutation.mutate(tpl.id)}
+                    aria-label={`Duplikasi template ${tpl.name}`}
+                    title="Duplikasi template"
+                    className="px-2.5"
+                  >
+                    <Copy size={14} weight="bold" aria-hidden="true" />
+                  </Button>
+                  <Button
                     variant="danger"
                     size="sm"
                     onClick={() => setDeleteTarget(tpl)}
                     aria-label={`Hapus template ${tpl.name}`}
+                    title="Hapus template"
                     className="px-2.5"
                   >
                     <Trash size={14} weight="bold" aria-hidden="true" />
@@ -439,9 +477,6 @@ export function DocumentTemplatesPage() {
         <DialogContent from="top" showCloseButton className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Simpan Template Dokumen</DialogTitle>
-            <DialogDescription>
-              Lengkapi informasi template untuk berkas PDF yang baru Anda unggah.
-            </DialogDescription>
           </DialogHeader>
 
           {pendingUpload && (
@@ -485,12 +520,22 @@ export function DocumentTemplatesPage() {
                 }))}
               />
 
-              <Input
-                label="Catatan Singkat (Opsional)"
-                value={uploadDesc}
-                onChange={(event) => setUploadDesc(event.target.value)}
-                placeholder="Contoh: Template rutin pengiriman barang cabang"
-              />
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="upload-template-desc"
+                  className="text-sm font-medium text-on-surface"
+                >
+                  Catatan
+                </label>
+                <textarea
+                  id="upload-template-desc"
+                  rows={3}
+                  value={uploadDesc}
+                  onChange={(event) => setUploadDesc(event.target.value)}
+                  placeholder="Contoh: Template rutin pengiriman barang cabang"
+                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 resize-y"
+                />
+              </div>
             </form>
           )}
 

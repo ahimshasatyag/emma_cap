@@ -19,7 +19,7 @@ export function RouteSkeleton({ pathname }: RouteSkeletonProps) {
     return <DashboardSkeleton />;
   }
 
-  /* 1. Riwayat Dokumen Bercap */
+  /* 1. Dokumen Bercap */
   if (pathname === '/documents') {
     return (
       <Card padding="none" className="overflow-hidden">
@@ -49,7 +49,10 @@ export function RouteSkeleton({ pathname }: RouteSkeletonProps) {
     return (
       <div className="max-w-7xl mx-auto py-3">
         <Card padding="none" className="overflow-hidden">
-          <div className="p-6">
+          <div className="px-6 pt-5">
+            <Skeleton className="h-9 w-24 rounded-lg" />
+          </div>
+          <div className="p-6 pt-4">
             <PdfWorkspaceSkeleton variant="dropzone" />
           </div>
         </Card>
@@ -71,7 +74,6 @@ export function RouteSkeleton({ pathname }: RouteSkeletonProps) {
           </div>
           <div className="flex flex-wrap gap-2">
             <Skeleton className="h-9 w-36 rounded-lg" />
-            <Skeleton className="h-9 w-32 rounded-lg" />
             <Skeleton className="h-9 w-32 rounded-lg" />
           </div>
         </div>

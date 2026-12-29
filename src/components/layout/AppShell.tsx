@@ -7,8 +7,8 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'Dashboard',
-  '/documents': 'Riwayat Dokumen Bercap',
-  '/documents/new': 'Workspace Pembubuhan Cap',
+  '/documents': 'Dokumen Bercap',
+  '/documents/new': 'Tambah Pembubuhan Dokumen',
   '/templates': 'Template Dokumen',
   '/verify-document': 'Verifikasi Dokumen',
   '/stamps': 'Master Cap Organisasi',

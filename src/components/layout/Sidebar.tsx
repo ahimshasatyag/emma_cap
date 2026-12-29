@@ -68,7 +68,7 @@ const NAV_GROUPS: NavGroup[] = [
         to: '/templates',
         label: 'Template Dokumen',
         icon: <Layout size={19} weight="regular" />,
-        roles: ['OWNER', 'OPERATOR'],
+        roles: ['OWNER'],
       },
       {
         to: '/verify-document',

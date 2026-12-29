@@ -1,21 +1,33 @@
 import { useState, type FormEvent } from 'react';
-import { EnvelopeSimple, Eye, EyeSlash, LockSimple } from '@phosphor-icons/react';
+import {
+  Check,
+  CircleNotch,
+  EnvelopeSimple,
+  Eye,
+  EyeSlash,
+  LockSimple,
+} from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { hasRemoteApi } from '@/lib/apiClient';
+import { cn } from '@/lib/cn';
 import type { LoginPayload } from '../types/auth.types';
+
+export type LoginSubmitStage = 'idle' | 'submitting' | 'success';
 
 export interface LoginFormProps {
   onSubmit: (payload: LoginPayload) => Promise<void>;
-  isSubmitting: boolean;
+  submitStage: LoginSubmitStage;
   serverError: string | null;
 }
 
-export function LoginForm({ onSubmit, isSubmitting, serverError }: LoginFormProps) {
+export function LoginForm({ onSubmit, submitStage, serverError }: LoginFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+
+  const isBusy = submitStage !== 'idle';
 
   const validate = (): boolean => {
     const errors: { email?: string; password?: string } = {};
@@ -65,6 +77,7 @@ export function LoginForm({ onSubmit, isSubmitting, serverError }: LoginFormProp
         name="email"
         autoComplete="username"
         required
+        disabled={isBusy}
         value={email}
         onChange={(event) => {
           setEmail(event.target.value);
@@ -81,6 +94,7 @@ export function LoginForm({ onSubmit, isSubmitting, serverError }: LoginFormProp
         name="password"
         autoComplete="current-password"
         required
+        disabled={isBusy}
         value={password}
         onChange={(event) => {
           setPassword(event.target.value);
@@ -92,9 +106,10 @@ export function LoginForm({ onSubmit, isSubmitting, serverError }: LoginFormProp
         rightAdornment={
           <button
             type="button"
+            disabled={isBusy}
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-on-surface-variant hover:bg-elevation-2 hover:text-on-surface"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-on-surface-variant hover:bg-elevation-2 hover:text-on-surface disabled:opacity-50"
           >
             {showPassword ? (
               <EyeSlash size={16} weight="regular" aria-hidden="true" />
@@ -105,9 +120,44 @@ export function LoginForm({ onSubmit, isSubmitting, serverError }: LoginFormProp
         }
       />
 
-      <Button type="submit" variant="primary" size="lg" loading={isSubmitting} className="w-full">
-        Masuk
-      </Button>
+      <div className="flex h-11 w-full items-center justify-center">
+        <button
+          type="submit"
+          disabled={isBusy}
+          aria-busy={submitStage === 'submitting' || undefined}
+          aria-live="polite"
+          className={cn(
+            'relative inline-flex h-11 items-center justify-center gap-2 overflow-hidden font-medium text-sm select-none',
+            'transition-[width,border-radius,background-color,color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2',
+            submitStage === 'idle' &&
+              'w-full rounded-lg bg-primary px-5 text-on-primary hover:bg-secondary active:scale-[0.99]',
+            submitStage === 'submitting' &&
+              'w-11 rounded-full bg-primary px-0 text-on-primary shadow-sm',
+            submitStage === 'success' &&
+              'w-44 rounded-full bg-success px-5 text-on-success shadow-md',
+          )}
+        >
+          {submitStage === 'idle' && <span className="whitespace-nowrap">Masuk</span>}
+          {submitStage === 'submitting' && (
+            <>
+              <CircleNotch size={19} weight="bold" className="animate-spin shrink-0" aria-hidden="true" />
+              <span className="sr-only">Memverifikasi akun...</span>
+            </>
+          )}
+          {submitStage === 'success' && (
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+              <Check
+                size={18}
+                weight="bold"
+                className="morph-check-pop shrink-0"
+                aria-hidden="true"
+              />
+              <span>Berhasil Masuk</span>
+            </span>
+          )}
+        </button>
+      </div>
 
       {!hasRemoteApi() && (
         <div className="pt-3 border-t border-border space-y-2">

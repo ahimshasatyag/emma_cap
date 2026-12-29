@@ -44,6 +44,7 @@ export function DocumentTemplatesSkeleton({ cards = 3 }: DocumentTemplatesSkelet
           <div className="flex items-center justify-between gap-2 pt-1">
             <Skeleton className="h-9 flex-1 rounded-lg" />
             <Skeleton className="h-9 w-9 rounded-lg" />
+            <Skeleton className="h-9 w-9 rounded-lg" />
           </div>
         </div>
       ))}

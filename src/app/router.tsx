@@ -127,7 +127,7 @@ export function AppRouter() {
           <Route
             path="/templates"
             element={
-              <RoleGuard allowedRoles={['OWNER', 'OPERATOR']}>
+              <RoleGuard allowedRoles={['OWNER']}>
                 <DocumentTemplatesPage />
               </RoleGuard>
             }

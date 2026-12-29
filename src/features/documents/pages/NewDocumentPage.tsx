@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  ArrowsClockwise,
   CheckCircle,
   DownloadSimple,
   FilePlus,
@@ -55,6 +56,7 @@ export function NewDocumentPage() {
   const { user } = useAuth();
   const { notify } = useToast();
   const { setNavigationGuard } = useNavigationGuard();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const templateParamId = searchParams.get('templateId');
@@ -306,6 +308,17 @@ export function NewDocumentPage() {
     handleResetWorkspace();
   };
 
+  const handleRequestBack = () => {
+    if (hasActiveDocument) {
+      setPendingLeaveAction({
+        kind: 'navigate',
+        proceed: () => navigate('/documents'),
+      });
+      return;
+    }
+    navigate('/documents');
+  };
+
   const handleConfirmLeave = () => {
     if (!pendingLeaveAction) return;
     const action = pendingLeaveAction;
@@ -318,6 +331,16 @@ export function NewDocumentPage() {
     return (
       <div className="px-4 py-8 lg:px-8 max-w-3xl mx-auto space-y-6">
         <Card padding="lg" className="space-y-5">
+          <div>
+            <Link
+              to="/documents"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-on-surface hover:bg-elevation-2 transition-colors"
+            >
+              <ArrowLeft size={14} weight="bold" aria-hidden="true" />
+              <span>Kembali</span>
+            </Link>
+          </div>
+
           <div className="flex items-start gap-3.5">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-container text-on-success-container">
               <CheckCircle size={24} weight="fill" aria-hidden="true" />
@@ -383,12 +406,23 @@ export function NewDocumentPage() {
     return (
       <div className="max-w-7xl mx-auto py-3">
         <Card padding="none" className="overflow-hidden">
-          <div className="p-6">
+          <div className="px-6 pt-5">
+            <Link
+              to="/documents"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-on-surface hover:bg-elevation-2 transition-colors"
+            >
+              <ArrowLeft size={14} weight="bold" aria-hidden="true" />
+              <span>Kembali</span>
+            </Link>
+          </div>
+
+          <div className="p-6 pt-4">
             <FileDropzone
               embedded
               templates={templates}
               stamps={allStamps}
               selectedTemplate={selectedTemplate}
+              canManageTemplates={user?.role === 'OWNER'}
               onSelectTemplate={(template) => {
                 setSearchParams(
                   template ? { templateId: template.id } : {},
@@ -415,12 +449,20 @@ export function NewDocumentPage() {
       className="flex flex-col min-h-[calc(100vh-5.75rem)] rounded-[20px] overflow-hidden"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2.5 lg:px-6">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleRequestBack}
+            leftIcon={<ArrowLeft size={14} weight="bold" />}
+          >
+            Kembali
+          </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={handleRequestReplacePdf}
-            leftIcon={<ArrowLeft size={15} weight="bold" />}
+            leftIcon={<ArrowsClockwise size={15} weight="bold" />}
           >
             Ganti PDF
           </Button>
@@ -497,12 +539,10 @@ export function NewDocumentPage() {
 
           <StampToolbox
             permittedStamps={permittedStamps}
-            templates={templates}
-            activeTemplateId={selectedTemplate?.id ?? null}
             selectedPlacement={placementState.selectedPlacement}
             totalPlacements={placementState.placements.length}
+            canSaveTemplate={user?.role === 'OWNER'}
             onAddStamp={placementState.addStamp}
-            onApplyTemplate={handleApplyTemplate}
             onOpenSaveTemplate={() => {
               setTemplateName(defaultDocTitle);
               setTemplateDesc('');
@@ -580,12 +620,22 @@ export function NewDocumentPage() {
                 label: lbl,
               }))}
             />
-            <Input
-              label="Catatan Singkat (Opsional)"
-              value={templateDesc}
-              onChange={(event) => setTemplateDesc(event.target.value)}
-              placeholder="Contoh: Cap resmi di kolom tanda tangan kanan bawah"
-            />
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="save-template-desc"
+                className="text-sm font-medium text-on-surface"
+              >
+                Catatan
+              </label>
+              <textarea
+                id="save-template-desc"
+                rows={3}
+                value={templateDesc}
+                onChange={(event) => setTemplateDesc(event.target.value)}
+                placeholder="Contoh: Cap resmi di kolom tanda tangan kanan bawah"
+                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 resize-y"
+              />
+            </div>
           </form>
 
           <DialogFooter>

@@ -88,7 +88,7 @@ export function DocumentsListPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 pt-5 pb-3 sm:px-6">
           <div className="space-y-1">
             <h1 className="text-2xl font-semibold tracking-tight text-on-surface">
-              Riwayat Dokumen Bercap
+              Dokumen Bercap
             </h1>
           </div>
 

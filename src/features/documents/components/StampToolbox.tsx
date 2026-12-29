@@ -3,27 +3,22 @@ import {
   ArrowClockwise,
   ArrowCounterClockwise,
   FloppyDisk,
-  Layout,
   Plus,
   SealCheck,
   Trash,
 } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
 import { formatPdfCoordsLabel, type RectBox } from '@/lib/coords';
 import { STAMP_SHAPE_LABELS, type StampTemplate } from '@/features/stamps/types/stamp.types';
-import type { DocumentTemplate } from '@/features/templates/types/template.types';
 import type { StampPlacementItem } from '../types/document.types';
 
 export interface StampToolboxProps {
   permittedStamps: StampTemplate[];
-  templates: DocumentTemplate[];
-  activeTemplateId: string | null;
   selectedPlacement: StampPlacementItem | null;
   totalPlacements: number;
+  canSaveTemplate?: boolean;
   onAddStamp: (stamp: StampTemplate, dynamicText?: string) => void;
-  onApplyTemplate: (template: DocumentTemplate, dynamicText?: string) => void;
   onOpenSaveTemplate: () => void;
   onUpdatePdfRect: (id: string, patch: Partial<RectBox>) => void;
   onUpdateProps: (
@@ -36,12 +31,10 @@ export interface StampToolboxProps {
 
 export function StampToolbox({
   permittedStamps,
-  templates,
-  activeTemplateId,
   selectedPlacement,
   totalPlacements,
+  canSaveTemplate = false,
   onAddStamp,
-  onApplyTemplate,
   onOpenSaveTemplate,
   onUpdatePdfRect,
   onUpdateProps,
@@ -58,32 +51,6 @@ export function StampToolbox({
       className="w-full lg:w-80 shrink-0 border-t lg:border-t-0 lg:border-l border-border bg-surface flex flex-col"
     >
       <div className="flex-1 overflow-y-auto p-4 space-y-5">
-        {templates.length > 0 && (
-          <section className="space-y-2 rounded-xl border border-border bg-elevation-1/55 p-3">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface">
-              <Layout size={14} weight="bold" className="text-primary shrink-0" aria-hidden="true" />
-              <span>Template Tata Letak</span>
-            </div>
-            <Select
-              aria-label="Terapkan template tata letak dokumen"
-              value={activeTemplateId ?? ''}
-              onChange={(event) => {
-                const chosen = templates.find((item) => item.id === event.target.value);
-                if (chosen) {
-                  onApplyTemplate(chosen, dynamicText);
-                }
-              }}
-              options={[
-                { value: '', label: 'Pilih template dokumen rutin...' },
-                ...templates.map((tpl) => ({
-                  value: tpl.id,
-                  label: `${tpl.name} (${tpl.slots.length} cap)`,
-                })),
-              ]}
-            />
-          </section>
-        )}
-
         <section className="space-y-2.5">
           <div>
             <h2 className="text-sm font-semibold text-on-surface">Cap Digital</h2>
@@ -293,7 +260,7 @@ export function StampToolbox({
             {totalPlacements}
           </span>
         </div>
-        {totalPlacements > 0 && (
+        {canSaveTemplate && totalPlacements > 0 && (
           <Button
             variant="secondary"
             size="sm"

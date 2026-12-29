@@ -137,3 +137,60 @@ export async function deleteDocumentTemplate(templateId: string): Promise<Docume
 
   return existing;
 }
+
+export async function duplicateDocumentTemplate(
+  templateId: string,
+): Promise<DocumentTemplate> {
+  if (hasRemoteApi()) {
+    return apiRequest<DocumentTemplate>(`/templates/${templateId}/duplicate`, {
+      method: 'POST',
+    });
+  }
+
+  const db = readLocalDb();
+  const actor = getActiveLocalActor(db);
+  const existing = db.templates.find((item) => item.id === templateId);
+  if (!existing) {
+    throw new Error('Template dokumen tidak ditemukan.');
+  }
+
+  const seq = String(db.templates.length + 1).padStart(2, '0');
+  const now = new Date().toISOString();
+  const stampTs = Date.now();
+  const baseName = existing.name.replace(/\s+\(Salinan(?:\s+\d+)?\)$/i, '').trim();
+  const existingSalinanCount = db.templates.filter((item) =>
+    item.name.toLowerCase().startsWith(`${baseName.toLowerCase()} (salinan`),
+  ).length;
+  const copyName =
+    existingSalinanCount === 0
+      ? `${baseName} (Salinan)`
+      : `${baseName} (Salinan ${existingSalinanCount + 1})`;
+
+  const duplicated: DocumentTemplate = {
+    ...existing,
+    id: `tpl-${stampTs}-${Math.random().toString(36).slice(2, 5)}`,
+    code: `TPL-DOK-${seq}`,
+    name: copyName,
+    slots: existing.slots.map((slot, idx) => ({
+      ...slot,
+      id: `slot-${stampTs}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+      pdfRect: { ...slot.pdfRect },
+    })),
+    createdByName: actor.name,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  db.templates = [duplicated, ...db.templates];
+  appendLocalAuditLog(db, {
+    actor,
+    action: 'STAMP_CREATED',
+    targetType: 'DOCUMENT',
+    targetId: duplicated.code,
+    summary: `Menduplikasi template "${existing.name}" menjadi "${duplicated.name}"`,
+    metadata: `sumber=${existing.code} slot=${duplicated.slots.length}`,
+  });
+  writeLocalDb(db);
+
+  return duplicated;
+}
